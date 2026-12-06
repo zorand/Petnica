@@ -29,6 +29,7 @@
   #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px;
          padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
                   max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; }
+  body.full #app { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #wrap { position: relative; flex: none; }
   #gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #screen { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer;
@@ -40,6 +41,7 @@
            font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; text-align: center; pointer-events: none;
            opacity: 0; transition: opacity .4s; }
   #toast.on { opacity: 1; }
+  body.full #toast { font-size: 16px; }
   /* the sound toggle, over the simulation in its top right corner */
   #hud { position: absolute; top: 2.5%; right: 1.6%; display: flex; gap: 8px; }
   #hud[hidden], .h[hidden] { display: none; }
@@ -102,7 +104,26 @@
 'use strict';
 
 // ---------------------------------------------------------------- VGA screen: 640x350, 16 colors, shown at 4:3
-const SW = 640, SH = 350;
+// In full screen (and always in the Android app) the logical screen grows to the display's shape, keeping the
+// tall VGA pixels: one side stays 640 or 350 and the other gets longer. The scene viewport is VW x VH, the
+// dialogs are centred and the D panel sits at the bottom left. On a phone in full screen the UI (text, menu
+// bar, D panel, dialogs) is drawn U times larger (2); the dialogs as large as fits, up to U (dlg.s).
+let SW = 640, SH = 350, VW = 638, VH = 328, U = 1, MB = 20;
+const dlg = { s: 1, tx: 0, ty: 0 };             // dialog transform: screen = t + s * (1991 dialog coords)
+// Each 1991 dialog is centred on its own box (desk 175..490 x 100..241, settings 100..305 x 50..265) over the
+// area above the menu bar, as large as fits up to U. The 640x350 window keeps the 1991 positions.
+const DLG_BOX = { desk: [175, 100, 490, 241], settings: [100, 50, 305, 265] };
+function fitDlg() {
+  if (U === 1 && SW === 640 && SH === 350) { dlg.s = 1; dlg.tx = 0; dlg.ty = 0; return; }
+  const b = DLG_BOX[state === 'settings' ? 'settings' : 'desk'];
+  const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, A = SH - MB;
+  dlg.s = Math.min(U, (SW - 16) / w, (A - 16) / h);
+  dlg.tx = SW / 2 - (b[0] + w / 2) * dlg.s; dlg.ty = A / 2 - (b[1] + h / 2) * dlg.s;
+}
+const toDlg = (x, y) => (fitDlg(), [(x - dlg.tx) / dlg.s, (y - dlg.ty) / dlg.s]);
+// D panel: its 1991 corner (10, 324) stays at the viewport's bottom left, scaled by U
+const toPanel = (x, y) => [10 + (x - 11) / U, 324 + (y - 1 - (VH - 4)) / U];
+const PIX = 640 / 480 * 350 / 640;              // VGA pixel width / height on a 4:3 screen (0.729)
 const PAL = {
   0: '#000000', 1: '#0000a8', 4: '#a80000', 7: '#a8a8a8', 9: '#5454fc', 14: '#fcfc54', 15: '#fcfcfc',
   // setrgbpalette(2,20,40,255) / (3,20,55,255): BGI keeps the top 6 bits of each byte
@@ -170,24 +191,96 @@ function biosText(col, row, s, c) {          // 8x14 BIOS text cell (printf in g
 }
 const trunc = Math.trunc;
 
+// ---------------------------------------------------------------- language: Serbian (as in 1991) or English
+// Serbian is written without diacritics, like the 1991 program (the BGI font is plain ASCII).
+const TXT = {
+  sr: {
+    menu: ['3Dsimul', 'Podesavanje', 'Simulacija', 'Kraj'],
+    title: 'Simulacija Braunovog kretanja', link: 'Simulirani prostor', lang: 'Srpski',
+    setTitle: 'PODESAVANJE:', count: 'Broj molekula: ', bad: 'Los unos',
+    labels: ['Temperatura (K):', 'Pritisak (kPa):', 'Korak vremena (fs):', 'Sirina ekrana (pm):',
+             'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Povratak u meni:'],
+    pause: 'PAUZA', replay: 'SUDAR  usporeno ', space: 'SIMULIRANI PROSTOR', back: 'zadnji zid ',
+    front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ', spaceExit: 'Vuci: okreni - Tekst: levo/desno - Dodir: nazad',
+    newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
+    hint: 'Dodir, razmak ili Simulacija: pauza · D: parametri gasa · Esc: nazad u meni',
+    play: 'Nastavi (razmak)', pauseT: 'Pauza (razmak)', soundOn: 'Zvuk sudara: ukljucen (Z)', soundOff: 'Zvuk sudara: iskljucen (Z)',
+    replayOn: 'Usporeni snimak sudara: ukljucen (U)', replayOff: 'Usporeni snimak sudara: iskljucen (U)',
+    reset: 'Simulacija iz pocetka (R)', full: 'Ceo ekran (F)', sound: 'Zvuk (Z)', gauge: 'Parametri gasa (D)',
+    subs: [
+      '3Dsimul je napravljen 1991. godine kao seminarski rad iz fizike Zorana Dimitrijevica u Istrazivackoj stanici Petnica, blizu Valjeva u Srbiji. Bilo je to u vreme kada je Jugoslavija pocinjala da se raspada. Zadatak je bio da se vizualizuje Braunovo kretanje, a seminar je trajao nedelju dana.',
+      'Braunovo kretanje je nasumicno kretanje sitnih cestica u gasu ili tecnosti. Robert Braun ga je 1827. godine video pod mikroskopom, kod zrnaca polena u vodi.',
+      'Cestica se trese jer je sa svih strana neprestano udaraju molekuli koji se haoticno krecu. Ajnstajn je to 1905. objasnio i time pokazao da molekuli zaista postoje.',
+      'Ovde gledamo same molekule gasa. Svaka kugla je jedan molekul (podrazumevano vodonik, H2) u svom kinetickom precniku od 290 pm.',
+      'Molekul leti pravo dok ne udari u drugi molekul ili u zid. Sudari su elasticni: ukupni impuls i kineticka energija ostaju isti.',
+      'Ekran je prednji zid prostora, a zadnji zid je mnogo veci: prostor je zarubljena piramida sa vrhom u oku posmatraca. Zato su dalji molekuli manji.',
+      'Prostor je deo veceg gasa: kroz bocne zidove molekuli izlaze i ulaze, a novi dobijaju brzine po Maksvelovoj raspodeli za zadatu temperaturu.',
+      'Broj molekula sledi iz jednacine idealnog gasa, N = PV/kT. Jedan korak traje nekoliko desetina femtosekundi, pa je sve oko 10^12 puta usporeno.',
+      'Panel D meri brzinu, temperaturu i pritisak iz samog kretanja molekula. Pritisak sadrzi i doprinos sudara izmedju molekula.',
+      'Temperatura, brzina i pritisak mogu da se menjaju interaktivno: u panelu D povucite stubic gore ili dole. Sto je temperatura veca, boja se menja prema crvenoj, a sto je manja, molekuli su plavlji.',
+      'U Podesavanju moze da se promeni relativna molekulska masa (npr. 4 za helijum, 28 za azot), precnik molekula i sirina ekrana u pikometrima.',
+      'Svaki sudar se prikazuje i usporeno (dugme U), a ovaj prikaz pokazuje ceo simulirani prostor spolja.',
+    ],
+  },
+  en: {
+    menu: ['3Dsimul', 'Settings', 'Simulation', 'Quit'],
+    title: 'Simulation of Brownian Motion', link: 'Simulated space', lang: 'English',
+    setTitle: 'SETTINGS:', count: 'Molecules: ', bad: 'Bad input',
+    labels: ['Temperature (K):', 'Pressure (kPa):', 'Time step (fs):', 'Screen width (pm):',
+             'Relative molecular mass:', 'Molecule diameter (pm):', 'Back to menu:'],
+    pause: 'PAUSE', replay: 'COLLISION  slowed ', space: 'SIMULATED SPACE', back: 'back wall ',
+    front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ', spaceExit: 'Drag: turn - Text: left/right - Tap: back',
+    newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
+    hint: 'Tap, Space or Simulation: pause · D: gas parameters · Esc: back to menu',
+    play: 'Continue (Space)', pauseT: 'Pause (Space)', soundOn: 'Collision sound: on (Z)', soundOff: 'Collision sound: off (Z)',
+    replayOn: 'Slow-motion collision replay: on (U)', replayOff: 'Slow-motion collision replay: off (U)',
+    reset: 'Restart the simulation (R)', full: 'Full screen (F)', sound: 'Sound (Z)', gauge: 'Gas parameters (D)',
+    subs: [
+      '3Dsimul was written in 1991 as Zoran Dimitrijevic\'s high-school physics seminar project at Petnica Science Center, near Valjevo in Serbia. It was the time when Yugoslavia was starting to fall apart. The task was to visualize Brownian motion, and the seminar lasted one week.',
+      'Brownian motion is the random movement of small particles in a gas or a liquid. Robert Brown saw it in 1827 under a microscope, in pollen grains in water.',
+      'A particle jiggles because molecules in chaotic motion keep hitting it from all sides. Einstein explained this in 1905, showing that molecules are real.',
+      'Here we watch the gas molecules themselves. Each ball is one molecule (hydrogen, H2, by default) at its kinetic diameter of 290 pm.',
+      'A molecule flies straight until it hits another molecule or a wall. Collisions are elastic: total momentum and kinetic energy stay the same.',
+      'The screen is the front wall of the space, and the back wall is much larger: the space is a truncated pyramid with its tip in the eye. That is why distant molecules look smaller.',
+      'The space is part of a larger gas: molecules leave and enter through the side walls, and new ones get speeds from the Maxwell distribution for the set temperature.',
+      'The number of molecules follows from the ideal gas law, N = PV/kT. One step lasts a few tens of femtoseconds, so everything is slowed down about 10^12 times.',
+      'The D panel measures speed, temperature and pressure from the motion of the molecules. The pressure includes the contribution of collisions between molecules.',
+      'Temperature, speed and pressure can be changed interactively: drag a bar in the D panel up or down. The hotter the gas, the more the colour turns to red; the colder it is, the bluer the molecules.',
+      'In Settings you can change the relative molecular mass (e.g. 4 for helium, 28 for nitrogen), the molecule diameter and the screen width in picometres.',
+      'Every collision is also replayed in slow motion (U button), and this view shows the whole simulated space from outside.',
+    ],
+  },
+};
+let lang = localStorage.getItem('krc.3dsimul.lang') || (/^(sr|hr|bs|sh|cnr|sl|mk)\b/i.test(navigator.language || '') ? 'sr' : 'en');
+if (!TXT[lang]) lang = 'en';
+const L = () => TXT[lang];
+
 // ---------------------------------------------------------------- program state (globals of 3dsimul.c)
-const R = 100, NA = 6.02214076e23, KB = 1.380649e-23;
-// Real units. A ball is one molecule at its kinetic diameter (dpm picometres = R world units), so one world
-// unit is dpm/100 pm. The settings are physical: temperature (K), pressure (kPa), real time per 20 Hz step
+let R = 100;
+const NA = 6.02214076e23, KB = 1.380649e-23;
+// Real units. The size of the box is set by one number, the width of the screen (the near wall, closest to the
+// eye) in picometres for the 640-wide window: scrPm (default 1856 pm = 6.4 molecule diameters). One world unit
+// is scrPm/640 pm, and a ball is one molecule at its kinetic diameter: R = dpm / (scrPm/640) world units
+// (100 by default). The far wall and the depth keep their 1991 proportions. The settings are physical: temperature (K), pressure (kPa), real time per 20 Hz step
 // (fs), box size, molar mass and diameter. From them follow the number of molecules N = PV/kT and the step
 // length brzmol (world units per step for |V| = sqrt(2), the rms of the dimensionless velocities).
 // Defaults: hydrogen at 300 K and 5 atm, ~61 molecules, 64 fs per step (~10^12 times slower than real).
-let Tset = 300, Pset = 500, dtfs = 64, dpm = 290;
+let Tset = 300, Pset = 500, dtfs = 64, dpm = 290, scrPm = 1856;
 let brmol = 60, brm = 0, xmax = 6400, ymax = 3480, zmax = 2500, zin = 2500, Mr = 2;
+// Two box sizes: the window one (xmaxReg x ymaxReg, far wall for the 640 x 350 screen) and the full-screen one,
+// the same box stretched with the screen: xmax = xmaxReg * SW / 640, ymax = ymaxReg * SH / 350. Neither is edited
+// any more: Podesavanje sets the scale (screen width in pm) instead.
+let xmaxReg = 6400, ymaxReg = 3480;
 let brzmol = 30, pr = 1;
 let Vsr = 0, T = 0, P = 0, simTime = 0, vir = 0, statsN = 0;   // measured: m/s, K, Pa, s
-const unitM = () => dpm * 1e-12 / R;                              // metres per world unit
+const unitM = () => scrPm * 1e-12 / 640;                          // metres per world unit
 const massKg = () => Mr * 1e-3 / NA;
-const volUnits = () => { const a = xmax * ymax, b = 640 * 350; return zin / 3 * (a + b + Math.sqrt(a * b)); };  // frustum, collision space
+const volUnits = () => { const a = xmax * ymax, b = SW * SH; return zin / 3 * (a + b + Math.sqrt(a * b)); };  // frustum, collision space
 const volM3 = () => volUnits() * unitM() ** 3;
 const nFor = () => Pset * 1e3 * volM3() / (KB * Tset);            // ideal gas: N = PV/kT
 const vrmsSet = () => Math.sqrt(3 * KB * Tset / massKg());
 function derive() {
+  R = dpm * 1e-12 / unitM();
   brmol = Math.max(2, Math.round(nFor()));
   brzmol = vrmsSet() * dtfs * 1e-15 / (unitM() * Math.SQRT2);
 }
@@ -213,7 +306,7 @@ let shown = null, win = { v: 0, T: 0, P: 0, n: 0 };
 // ================================================================= physics
 const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 const SIG = Math.sqrt(2 / 3);                    // rms speed sqrt(2), like the original |V|
-function boundsF(z) { const fx = (xmax / 2 - 320) * z / zmax, fy = (ymax / 2 - 175) * z / zmax; return [fx, xmax - fx, fy, ymax - fy]; }
+function boundsF(z) { const fx = (xmax - SW) / 2 * z / zmax, fy = (ymax - SH) / 2 * z / zmax; return [fx, xmax - fx, fy, ymax - fy]; }
 function outsideF(x, y, z) {
   if (z < 0 || z > zmax) return true;
   const b = boundsF(z);
@@ -228,19 +321,20 @@ function overlapsF(m, upto) {
   return false;
 }
 // Spawning, so that the gas is uniform in space. The visible region is a frustum (a cut pyramid): the far
-// wall z=0 is xmax x ymax, the near wall z=zmax is 640 x 350, and the four sides slant between them. It is
+// wall z=0 is xmax x ymax, the near wall z=zmax is the screen, SW x SH (640 x 350 in a window), and the
+// four sides slant between them. It is
 // a window into an endless gas: molecules leave through any face and new ones enter through every face
 // (near wall included) at a rate proportional to the face's area, which is what keeps the density uniform.
 // Entering velocities are Maxwellian with the normal component flux-weighted (Rayleigh distributed).
 // Geometry is done in collision space, where z is scaled by poz.
 function faces() {
-  const p = pozF(), cx = (xmax / 2 - 320) / zmax, cy = (ymax / 2 - 175) / zmax;
+  const p = pozF(), cx = (xmax - SW) / 2 / zmax, cy = (ymax - SH) / 2 / zmax;
   const L = p * zmax;                                    // depth of the frustum in collision space
   const a = cx / p, b = cy / p;                           // side slopes dx/dzp, dy/dzp
-  const avgH = (ymax + 350) / 2, avgW = (xmax + 640) / 2;
+  const avgH = (ymax + SH) / 2, avgW = (xmax + SW) / 2;
   return [
     { k: 'far', area: xmax * ymax },
-    { k: 'near', area: 640 * 350 },
+    { k: 'near', area: SW * SH },
     { k: 'left', area: avgH * L * Math.hypot(1, a), s: a },
     { k: 'right', area: avgH * L * Math.hypot(1, a), s: a },
     { k: 'top', area: avgW * L * Math.hypot(1, b), s: b },
@@ -257,14 +351,14 @@ function inflow(m) {
   for (const g of F) { if ((r -= g.area) <= 0) { f = g; break; } }
   let nx = 0, ny = 0, nz = 0;                             // inward unit normal, collision space
   if (f.k === 'far') { m.z = 0; m.x = Math.random() * xmax; m.y = Math.random() * ymax; nz = 1; }
-  else if (f.k === 'near') { m.z = zmax; const b = boundsF(zmax); m.x = b[0] + Math.random() * 640; m.y = b[2] + Math.random() * 350; nz = -1; }
+  else if (f.k === 'near') { m.z = zmax; const b = boundsF(zmax); m.x = b[0] + Math.random() * SW; m.y = b[2] + Math.random() * SH; nz = -1; }
   else if (f.k === 'left' || f.k === 'right') {
-    m.z = zWeighted(ymax, 350); const b = boundsF(m.z);
+    m.z = zWeighted(ymax, SH); const b = boundsF(m.z);
     m.y = b[2] + Math.random() * (b[3] - b[2]);
     const h = Math.hypot(1, f.s);
     if (f.k === 'left') { m.x = b[0]; nx = 1 / h; nz = -f.s / h; } else { m.x = b[1]; nx = -1 / h; nz = -f.s / h; }
   } else {
-    m.z = zWeighted(xmax, 640); const b = boundsF(m.z);
+    m.z = zWeighted(xmax, SW); const b = boundsF(m.z);
     m.x = b[0] + Math.random() * (b[1] - b[0]);
     const h = Math.hypot(1, f.s);
     if (f.k === 'top') { m.y = b[2]; ny = 1 / h; nz = -f.s / h; } else { m.y = b[3]; ny = -1 / h; nz = -f.s / h; }
@@ -365,7 +459,6 @@ function statsFixed() {
 }
 
 // ================================================================= screens (redrawn every frame)
-const MENU = ['          3Dsimul', '         Podesavanje', '         Simulacija', '            Kraj'];
 let state = 'menu';         // menu | desk | settings | sim | dos
 let n0 = 1;                 // selected menu item, 1..4
 let setW = 0;               // selected settings row, 0..OKROW
@@ -373,49 +466,98 @@ let editing = null;         // { value } while the number editor is open
 let losUnos = false;        // "Los unos" (bad input) box waiting for a key
 let dosLines = [];
 
-function okvir() { rectangle(0, 0, 639, 329, LIGHTBLUE); box(0, 330, 639, 349, LIGHTGRAY); }
+function okvir() { rectangle(0, 0, SW - 1, SH - MB - 1, LIGHTBLUE); box(0, SH - MB, SW - 1, SH - 1, LIGHTGRAY); }
 function drawMenu() {
-  for (let i = 0; i < 4; i++) outtextxy(i * 160, 333, MENU[i], RED);
-  box((n0 - 1) * 160, 330, n0 * 160, 349, LIGHTBLUE);
-  outtextxy((n0 - 1) * 160, 333, MENU[n0 - 1], YELLOW);
+  const c = SW / 4;
+  box(Math.round((n0 - 1) * c), SH - MB, Math.round(n0 * c), SH - 1, LIGHTBLUE);
+  ctx.save(); ctx.translate(0, SH - MB); ctx.scale(U, U);
+  const cu = c / U;                              // each label centred in its quarter
+  for (let i = 0; i < 4; i++) outtextxy(i * cu + (cu - textW(L().menu[i])) / 2, 3, L().menu[i], i === n0 - 1 ? YELLOW : RED);
+  ctx.restore();
 }
-const LINK = 'Simulirani prostor', LINK_X = 332 - (textW(LINK) >> 1), LINK_Y = 186;
-const onLink = (x, y) => x >= LINK_X - 8 && x <= LINK_X + textW(LINK) + 8 && y >= LINK_Y - 4 && y <= LINK_Y + 14;
+const LINK_Y = 186, linkX = () => 332 - (textW(L().link) >> 1);
+const onLink = (x, y) => x >= linkX() - 8 && x <= linkX() + textW(L().link) + 8 && y >= LINK_Y - 4 && y <= LINK_Y + 14;
+// language pull-down in the 3Dsimul box, left of OK: closed it shows the current language, open it lists both
+const LANGS = ['sr', 'en'], LD = { x0: 190, x1: 268, y0: 218, h: 15 };
+let langOpen = false;
+const onLangBox = (x, y) => x >= LD.x0 && x <= LD.x1 && y >= LD.y0 - 2 && y <= LD.y0 + LD.h + 1;
+const langItemAt = (x, y) => (langOpen && x >= LD.x0 && x <= LD.x1 && y > LD.y0 + LD.h) ? Math.floor((y - LD.y0 - LD.h - 1) / LD.h) : -1;
+function setLang(l) {
+  lang = l; localStorage.setItem('krc.3dsimul.lang', l);
+  applyLangUI();
+}
 function drawDesk() {
   box(175, 100, 490, 241, LIGHTGRAY);
   rectangle(175, 100, 490, 241, LIGHTBLUE);
-  outtextxy(245, 125, 'Simulacija Braunovog kretanja', LIGHTBLUE);
+  outtextxy(332 - (textW(L().title) >> 1), 125, L().title, LIGHTBLUE);
   outtextxy(225, 150, 'Program by Zoran Dimitrijevic, K R C', LIGHTBLUE);
   box(392, 152, 392, 152, LIGHTBLUE); box(391, 153, 391, 153, LIGHTBLUE);   // the accent: Dimitrijevic -> c'
   outtextxy(300, 170, '(c) 1991.', LIGHTBLUE);
-  outtextxy(LINK_X, LINK_Y, LINK, LIGHTBLUE);                    // link: opens the side view of the box
-  line(LINK_X, LINK_Y + 10, LINK_X + textW(LINK) - 2, LINK_Y + 10, LIGHTBLUE);
+  const lx = linkX();
+  outtextxy(lx, LINK_Y, L().link, LIGHTBLUE);                    // link: opens the side view of the box
+  line(lx, LINK_Y + 10, lx + textW(L().link) - 2, LINK_Y + 10, LIGHTBLUE);
   outtextxy(230, 202, '(c) 2026 Fixed by Claude and Zoran.', LIGHTBLUE);
   box(315, 219, 335, 232, LIGHTBLUE);
   outtextxy(320, 221, 'OK', YELLOW);
+  // language pull-down
+  box(LD.x0, LD.y0, LD.x1, LD.y0 + LD.h, BLACK); rectangle(LD.x0, LD.y0, LD.x1, LD.y0 + LD.h, LIGHTBLUE);
+  outtextxy(LD.x0 + 5, LD.y0 + 3, L().lang, YELLOW);
+  const ax = LD.x1 - 11, ay = LD.y0 + 6;                          // the arrow
+  for (let i = 0; i < 4; i++) line(ax + i, ay + i, ax + 6 - i, ay + i, LIGHTBLUE);
+  if (langOpen) LANGS.forEach((l, i) => {
+    const y = LD.y0 + LD.h * (i + 1) + 1;
+    box(LD.x0, y, LD.x1, y + LD.h - 1, l === lang ? LIGHTBLUE : BLACK); rectangle(LD.x0, y, LD.x1, y + LD.h - 1, LIGHTBLUE);
+    outtextxy(LD.x0 + 5, y + 3, TXT[l].lang, l === lang ? YELLOW : LIGHTGRAY);
+  });
 }
-// "Simulirani prostor": the simulated space seen from outside, slowly swinging around. The frustum (far wall
-// xmax x ymax, near wall 640 x 350, depth zin, in the collision-space proportions), the eye point where its
+// "Simulirani prostor": the simulated space seen from outside, turning and slowly rolling. The frustum (far wall
+// xmax x ymax, near wall SW x SH (the screen), depth zin, in the collision-space proportions), the eye point where its
 // sides meet, and every molecule at its current position. Any tap or key closes it.
 function drawSpace() {
-  box(1, 1, 638, 328, BLACK);
+  box(1, 1, VW, VH, BLACK);
   const p = pozF(), D = zin;                                    // collision-space depth of the box
-  const XAf = xmax / 2 - 320, YAf = ymax / 2 - 175;
+  const XAf = (xmax - SW) / 2;
   const eyeZ = XAf > 0 ? zmax * (xmax / 2) / XAf * p : D * 1.2;  // where the side planes meet
   const ez = Math.min(eyeZ, D * 3), cx = xmax / 2, cy = ymax / 2, cz = ez / 2;
-  const t = performance.now() / 1000;
-  const yaw = 0.95 + 0.45 * Math.sin(t * 0.35), pitch = 0.32;
+  // a full turn about the vertical every ~14 s, and a slower one about the box's own z axis (~50 s)
+  // (spinning on its own from the moment the view opens, until the user drags the pyramid: then by hand)
+  if (spin.auto) { const t = (performance.now() - spin.t0) / 1000; spin.yaw = 0.95 + t * 0.45; spin.roll = t * 0.125; }
+  const { yaw, roll, pitch } = spin;
   const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
   const rot = (x, y, z) => {                                    // y down, z towards the viewer of the sim
-    const X = x - cx, Y = y - cy, Z = z - cz;
+    const X0 = x - cx, Y0 = y - cy, Z = z - cz;
+    const X = X0 * cr - Y0 * sr, Y = X0 * sr + Y0 * cr;
     const x1 = X * cyw - Z * syw, z1 = X * syw + Z * cyw;
     return [x1, Y * cp - z1 * sp, Y * sp + z1 * cp];
   };
-  // fit the bounding sphere (so the zoom stays put while it swings); VGA pixels are 1.37x taller than wide
-  const rad = Math.hypot(xmax / 2, ymax / 2, ez / 2), ASP = 640 / 480 * 350 / 640;
-  const k = 1.25 * Math.min(300 / rad, 118 / (rad * ASP)), ox = 330, oy = 180;
+  // fit the bounding sphere (so the zoom stays put while it turns); VGA pixels are 1.37x taller than wide
+  const rad = Math.hypot(xmax / 2, ymax / 2, ez / 2), ASP = PIX;
+  // Landscape: the text a bit smaller, and the pyramid fitted (whole bounding sphere) into the free black area
+  // right of the header and above the tallest subtitle. Portrait: the whole viewport, over the text.
+  const land = VW > 1.5 * VH, TU = land ? Math.max(1, U * 0.75) : U;
+  const nm = v => fmt(v * unitM() * 1e9, 1) + ' nm';
+  const hdr = [[L().space, YELLOW], [L().back + nm(xmax) + ' x ' + nm(ymax), RED],
+               [L().front + nm(SW) + ' x ' + nm(SH), YELLOW], [L().depth + nm(zin) + '   ' + L().mols + Math.min(brmol, brm), RED]];
+  let k, ox, oy;
+  if (land) {
+    const sw = Math.min(VW / TU - 20, 600);
+    const maxLines = Math.max(...L().subs.map(t => wrapText(t, sw).length));
+    const x0 = 10 + Math.max(...hdr.map(h => textW(h[0]))) * TU + 12, y1 = VH - (20 + 18 + maxLines * 13 + 8) * TU;
+    const rw = VW - x0 - 8, rh = y1 - 8;
+    k = 1.35 * Math.min(rw / 2 / rad, rh / 2 / (rad * ASP)); ox = x0 + rw / 2; oy = 4 + rh / 2;   // sphere is loose: 1.35x
+  } else {
+    k = 0.875 * Math.min(VW / rad, (VH / 2 - 8) / (rad * ASP)); ox = 1 + VW / 2; oy = 1 + VH / 2;
+  }
   const P = (x, y, z) => { const q = rot(x, y, z); return [ox + q[0] * k, oy + q[1] * k * ASP, q[2]]; };
-  ctx.save(); ctx.beginPath(); ctx.rect(1, 1, 638, 328); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(1, 1, VW, VH); ctx.clip();
+  const n = Math.min(brmol, brm);
+  // the text first, so the turning pyramid is drawn over it and never hidden
+  ctx.save(); ctx.scale(TU, TU);
+  hdr.forEach((h, i) => outtextxy(10, 8 + (i ? 2 + 14 * i : 0), h[0], h[1]));
+  outtextxy(10, VH / TU - 16, L().spaceExit, LIGHTGRAY);
+  drawSubtitles(VW / TU, VH / TU - 20, TU);
+  ctx.restore();
   const corners = z => { const b = boundsF(z / p); return [[b[0], b[2], z], [b[1], b[2], z], [b[1], b[3], z], [b[0], b[3], z]]; };
   const far = corners(0).map(c => P(...c)), near = corners(D).map(c => P(...c));
   const eye = P(cx, cy, Math.min(eyeZ, D * 3));
@@ -424,45 +566,84 @@ function drawSpace() {
   for (const c of near) seg(c, eye, LIGHTGRAY);
   ctx.restore();
   // molecules, far (from this view) first
-  const n = Math.min(brmol, brm), dots = [];
+  const dots = [];
   for (let i = 0; i < n; i++) { const m = M[i]; dots.push(P(m.x, m.y, m.z * p)); }
   dots.sort((a, b) => a[2] - b[2]);
-  const r = Math.max(0.8, (R / 2) * k), hot = heat()[0];
+  const r = Math.max(0.8, (R / 2) * k), [hot, cold] = heat();
   for (const d of dots) {
-    ctx.fillStyle = hot > 0.5 ? '#ff5a3c' : '#5a6cff';
+    ctx.fillStyle = hot > 0.5 ? '#ff5a3c' : cold > 0.5 ? '#c8e4ff' : '#5a6cff';
     ctx.beginPath(); ctx.ellipse(d[0], d[1], r, r * ASP, 0, 0, Math.PI * 2); ctx.fill();
   }
   for (let i = 0; i < 4; i++) { seg(far[i], far[(i + 1) % 4], LIGHTBLUE); seg(near[i], near[(i + 1) % 4], YELLOW); seg(far[i], near[i], LIGHTBLUE); }
   box(eye[0] - 1, eye[1] - 1, eye[0] + 1, eye[1] + 1, YELLOW);
-  outtextxy(eye[0] - 24, eye[1] - 3, "oko", YELLOW);
-  const nm = v => fmt(v * unitM() * 1e9, 1) + ' nm';
-  outtextxy(10, 8, 'SIMULIRANI PROSTOR', YELLOW);
-  outtextxy(10, 24, 'zadnji zid ' + xmax + ' x ' + ymax + '  (' + nm(xmax) + ' x ' + nm(ymax) + ')', LIGHTBLUE);
-  outtextxy(10, 38, 'prednji zid (ekran) 640 x 350  (' + nm(640) + ' x ' + nm(350) + ')', YELLOW);
-  outtextxy(10, 52, 'dubina ' + zin + '  (' + nm(zin) + ')   molekula: ' + n, LIGHTBLUE);
-  outtextxy(10, 312, 'Dodir ili taster: nazad', LIGHTGRAY);
+  outtextxy(eye[0] - 24, eye[1] - 3, lang === 'en' ? 'eye' : 'oko', YELLOW);
   ctx.restore();
 }
 
-function settingsValues() {
-  return [Math.round(Tset), Math.round(Pset), dtfs, xmax, ymax, zin, Mr, dpm, ' OK'].map(String);
+// Subtitles over the turning space: what this program is, one sentence group at a time, in yellow, looping.
+// Each stays on for 2 s plus 60 ms per character, and is wrapped to the width, bottom-aligned at yb.
+// Swipe left (or the right arrow) = next, swipe right (left arrow) = previous.
+let subI = 0, subT0 = 0, subTop = 1e9, subArrows = null;           // subTop: screen y where the subtitle block starts
+const spin = { auto: true, t0: 0, yaw: 0.95, roll: 0, pitch: 0.32 };
+function openSpace() {
+  state = 'space'; subI = 0; subT0 = performance.now();
+  spin.auto = true; spin.t0 = performance.now(); spin.pitch = 0.32;
 }
-const LABELS = ['Temperatura (K):', 'Pritisak (kPa):', 'Korak vremena (fs):', 'X-maksimum:', 'Y-maksimum:',
-                'Z-maksimum:', 'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Povratak u meni:'];
-const OKROW = LABELS.length - 1;
+function subStep(d) {
+  const n = L().subs.length;
+  subI = (subI + d + n) % n; subT0 = performance.now();
+}
+function wrapText(str, w) {
+  const out = []; let cur = '';
+  for (const word of str.split(' ')) {
+    const t = cur ? cur + ' ' + word : word;
+    if (textW(t) > w && cur) { out.push(cur); cur = word; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function drawSubtitles(w, yb, su) {
+  const subs = L().subs, now = performance.now();
+  if (subI >= subs.length) subI = 0;
+  if (now - subT0 >= 2000 + 60 * subs[subI].length) subStep(1);
+  const i = subI;
+  const lines = wrapText(subs[i], Math.min(w - 20, 600));
+  lines.forEach((ln, j) => {
+    const y = yb - 18 - (lines.length - j) * 13, x = (w - textW(ln)) / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x - 4, y - 2, textW(ln) + 8, 13);
+    outtextxy(x, y, ln, YELLOW);
+  });
+  const pg = (i + 1) + '/' + subs.length;                       // which part, above the text
+  const py = yb - 8;                                            // fixed row, so the arrows stay put
+  outtextxy((w - textW(pg)) / 2, py, pg, LIGHTGRAY);
+  // yellow arrows either side of n/12: tap = previous / next (as the arrow keys and swipes)
+  const ax = textW(pg) / 2 + 16, cyA = py + 3;
+  ctx.fillStyle = PAL[YELLOW];
+  for (const d of [-1, 1]) {
+    const x = w / 2 + d * ax;
+    ctx.beginPath(); ctx.moveTo(x + d * 7, cyA); ctx.lineTo(x - d * 4, cyA - 7); ctx.lineTo(x - d * 4, cyA + 7); ctx.closePath(); ctx.fill();
+  }
+  subArrows = { y: cyA * su, l: (w / 2 - ax) * su, r: (w / 2 + ax) * su, h: 18 * su };
+  subTop = (yb - 18 - lines.length * 13 - 6) * su;
+}
+
+function settingsValues() {
+  return [Math.round(Tset), Math.round(Pset), dtfs, Math.round(scrPm * SW / 640), Mr, dpm, ' OK'].map(String);
+}
+const OKROW = 6;
 const cellY = j => 99 + 20 * j;                 // top of a settings value cell
 let settingsBr = null;
 function drawSettings() {
-  box(100, 50, 305, 305, LIGHTGRAY);
-  rectangle(100, 50, 305, 305, LIGHTBLUE);
+  box(100, 50, 305, 265, LIGHTGRAY);
+  rectangle(100, 50, 305, 265, LIGHTBLUE);
   box(120, 60, 280, 80, YELLOW);
   rectangle(120, 60, 280, 80, LIGHTBLUE);
-  outtextxy(165, 64, 'PODESAVANJE:', LIGHTBLUE);
-  for (let j = 0; j < LABELS.length; j++) outtextxy(110, 100 + 20 * j, LABELS[j], LIGHTBLUE);
-  for (let j = 0; j < LABELS.length; j++) outtextxy(265, 100 + 20 * j, settingsBr[j], LIGHTBLUE);
+  outtextxy(200 - (textW(L().setTitle) >> 1), 64, L().setTitle, LIGHTBLUE);
+  for (let j = 0; j <= OKROW; j++) outtextxy(110, 100 + 20 * j, L().labels[j], LIGHTBLUE);
+  for (let j = 0; j <= OKROW; j++) outtextxy(265, 100 + 20 * j, settingsBr[j], LIGHTBLUE);
   box(260, cellY(setW), 300, cellY(setW) + 15, LIGHTBLUE);
   outtextxy(265, 100 + 20 * setW, settingsBr[setW], YELLOW);
-  outtextxy(110, 284, 'Broj molekula: ' + brmol, RED);
+  outtextxy(110, 244, L().count + brmol, RED);
   if (editing) {                                // the number editor opens over the selected value
     const y = cellY(setW) - 1;
     box(256, y, 302, y + 17, BLACK);
@@ -475,9 +656,9 @@ function drawSettings() {
   }
   if (losUnos) {
     const y = cellY(setW) - 1;
-    box(236, y, 302, y + 17, BLACK);
-    rectangle(236, y, 302, y + 17, LIGHTBLUE);
-    outtextxy(242, y + 2, 'Los unos', YELLOW);
+    box(230, y, 308, y + 17, BLACK);
+    rectangle(230, y, 308, y + 17, LIGHTBLUE);
+    outtextxy(269 - (textW(L().bad) >> 1), y + 2, L().bad, YELLOW);
   }
 }
 // ---------------------------------------------------------------- collisions: flash + sound
@@ -590,9 +771,9 @@ function record(stepHits) {
 }
 // screen position (logical viewport px) and radius of a world point, same projection as drawSim
 function proj(x, y, z) {
-  const XAf = xmax / 2 - 320, YAf = ymax / 2 - 175;
+  const XAf = (xmax - SW) / 2, YAf = (ymax - SH) / 2;
   const W = xmax - 2 * z * XAf / zmax, H = ymax - 2 * z * YAf / zmax;
-  return [(x - z * XAf / zmax) * 638 / W, (y - z * YAf / zmax) * 328 / H, (R / 2) * 638 / W];
+  return [(x - z * XAf / zmax) * VW / W, (y - z * YAf / zmax) * VH / H, (R / 2) * VW / W];
 }
 function maybeReplay(stepHits) {
   if (!replayOn || replay || !stepHits.length || ring.length < RB_BEFORE + 1) return;
@@ -655,7 +836,7 @@ function drawReplay(kx, ky) {
     const v = Math.max(0, 1 - (t - s) / 2.5); for (const id of [h.a, h.b]) flash.set(id, Math.max(flash.get(id) || 0, v));
   }
   const S = 1 + (r.zoom - 1) * k;
-  const fx = r.cx + (319 - r.cx) * k, fy = r.cy + (164 - r.cy) * k;     // the collision glides to the centre
+  const fx = r.cx + (VW / 2 - r.cx) * k, fy = r.cy + (VH / 2 - r.cy) * k;     // the collision glides to the centre
   const list = [], p = pozF();
   for (let j = 0; j < F0.ids.length; j++) {
     const id = F0.ids[j];
@@ -673,21 +854,23 @@ function drawReplay(kx, ky) {
   if (balls.length < list.length * 5) balls = new Float32Array(list.length * 10);
   ballCount = 0;
   for (const [z, x, y, rr, fl] of list) {
-    if (x + rr < -20 || x - rr > 660 || y + rr < -20 || y - rr > 350) continue;
+    if (x + rr < -20 || x - rr > SW + 20 || y + rr < -20 || y - rr > SH) continue;
     const o = ballCount++ * 5;
     balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
     balls[o + 3] = Math.max(0, Math.min(1, z / zmax)); balls[o + 4] = fl;
   }
   if (k > 0.5 && (performance.now() / 600 | 0) % 2 === 0) {
+    ctx.save(); ctx.scale(U, U);
     box(8, 8, 158, 24, LIGHTGRAY); rectangle(8, 8, 158, 24, LIGHTBLUE);   // top left: the icons are top right
-    outtextxy(20, 11, 'SUDAR  usporeno ' + Math.round(20 / RB_RATE) + 'x', RED);
+    outtextxy(20, 11, L().replay + Math.round(20 / RB_RATE) + 'x', RED);
+    ctx.restore();
   }
 }
 function setReplay(on) {
   replayOn = on;
   localStorage.setItem('krc.3dsimul.replay', on ? 'on' : 'off');
   replayBtn.classList.toggle('on', on);
-  replayBtn.title = on ? 'Usporeni snimak sudara: ukljucen (U)' : 'Usporeni snimak sudara: iskljucen (U)';
+  replayBtn.title = on ? L().replayOn : L().replayOff;
   if (!on) { ring = []; replay = null; }
 }
 
@@ -726,8 +909,12 @@ const GL = (() => {
       float wrap = max(dot(n, L) * 0.5 + 0.5, 0.0);
       float spec = pow(max(dot(n, H), 0.0), 48.0);
       float rim = pow(1.0 - n.z, 2.5);
-      vec3 base = mix(mix(vec3(0.20, 0.27, 0.95), vec3(0.08, 0.38, 1.0), u_heat.y), vec3(0.98, 0.20, 0.08), u_heat.x);
-      vec3 rimC = mix(mix(vec3(0.30, 0.55, 1.0), vec3(0.45, 0.85, 1.0), u_heat.y), vec3(1.0, 0.55, 0.22), u_heat.x);
+      // cold: blue -> icy blue (first half of u_heat.y) -> nearly white (second half)
+      float c1 = clamp(u_heat.y * 2.0, 0.0, 1.0), c2 = clamp(u_heat.y * 2.0 - 1.0, 0.0, 1.0);
+      vec3 coldB = mix(mix(vec3(0.20, 0.27, 0.95), vec3(0.30, 0.62, 1.0), c1), vec3(0.84, 0.93, 1.0), c2);
+      vec3 coldR = mix(mix(vec3(0.30, 0.55, 1.0), vec3(0.55, 0.88, 1.0), c1), vec3(0.95, 0.99, 1.0), c2);
+      vec3 base = mix(coldB, vec3(0.98, 0.20, 0.08), u_heat.x);
+      vec3 rimC = mix(coldR, vec3(1.0, 0.55, 0.22), u_heat.x);
       vec3 c = base * (0.10 + 0.25 * wrap + 0.75 * diff)
              + rimC * rim * 0.45 * (0.4 + 0.6 * max(-n.x - n.y, 0.0))
              + vec3(0.95, 0.97, 1.0) * spec * 0.85;
@@ -782,17 +969,18 @@ const GL = (() => {
   };
 })();
 // Gas colour from the measured temperature (so it lags a sudden change like the gas does): the usual blue
-// around room temperature, icier below ~250 K, turning red between ~450 K and ~1400 K (mostly red by 1000 K).
+// around room temperature, icy blue below ~250 K going nearly white by ~40 K, turning red between ~450 K and
+// ~1400 K (mostly red by 1000 K).
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function heat() {
   const t = Math.log10(Math.max(1, statsN ? T : Tset));
-  return [smooth(Math.log10(450), Math.log10(1400), t), smooth(Math.log10(250), Math.log10(60), t)];
+  return [smooth(Math.log10(450), Math.log10(1400), t), smooth(Math.log10(250), Math.log10(40), t)];
 }
 const mixRGB = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
 // Without WebGL: the same lighting approximated with a radial gradient on the 2D canvas.
 function drawBalls2D(kx) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const hot = heat()[0], c1 = mixRGB([90, 108, 255], [255, 110, 70], hot), c2 = mixRGB([34, 48, 200], [220, 40, 20], hot),
+  const [hot, cold] = heat(), c1 = mixRGB(cold > 0 ? [90 + 140 * cold, 108 + 130 * cold, 255] : [90, 108, 255], [255, 110, 70], hot), c2 = mixRGB([34, 48, 200], [220, 40, 20], hot),
         c3 = mixRGB([26, 58, 160], [150, 30, 20], hot);
   for (let i = 0; i < ballCount; i++) {
     const x = balls[i * 5], y = balls[i * 5 + 1], r = balls[i * 5 + 2], fl = balls[i * 5 + 4];
@@ -809,8 +997,8 @@ function drawBalls2D(kx) {
 function drawSim(alpha) {
   ctx.save();
   ctx.translate(1, 1);                          // setviewport(1,1,638,328,1)
-  ctx.beginPath(); ctx.rect(0, 0, 638, 328); ctx.clip();
-  if (GL) ctx.clearRect(0, 0, 638, 328); else box(0, 0, 638, 329, BLACK);
+  ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
+  if (GL) ctx.clearRect(0, 0, VW, VH); else box(0, 0, VW, VH + 1, BLACK);
   const kx = canvas.width / SW, ky = canvas.height / SH;
   if (replay) {
     drawReplay(kx, ky);
@@ -821,8 +1009,8 @@ function drawSim(alpha) {
   }
   ballCount = 0;
   if (balls.length < brmol * 5) balls = new Float32Array(brmol * 10);
-  const XAf = xmax / 2 - 320, YAf = ymax / 2 - 175;
-  const sx = 638, sy = 328;                     // the whole box (1991 scaled y by 640 and lost the bottom half)
+  const XAf = (xmax - SW) / 2, YAf = (ymax - SH) / 2;
+  const sx = VW, sy = VH;                     // the whole box (1991 scaled y by 640 and lost the bottom half)
   for (let i = 0; i < brmol && i < brm; i++) {
     const m = M[i];
     const mx = m.px + (m.x - m.px) * alpha, my = m.py + (m.y - m.py) * alpha, mz = m.pz + (m.z - m.pz) * alpha;
@@ -843,7 +1031,10 @@ function drawSim(alpha) {
   if (!GL) drawBalls2D(kx);
   if (pr === 1) drawDijagram();
   if (paused && (performance.now() / 500 | 0) % 2 === 0) {
-    box(287, 8, 351, 24, LIGHTGRAY); rectangle(287, 8, 351, 24, LIGHTBLUE); outtextxy(301, 11, 'PAUZA', RED);
+    ctx.save(); ctx.translate(VW / 2, 0); ctx.scale(U, U);
+    const x0 = -32;
+    box(x0, 8, x0 + 64, 24, LIGHTGRAY); rectangle(x0, 8, x0 + 64, 24, LIGHTBLUE); outtextxy(x0 + 32 - (textW(L().pause) >> 1), 11, L().pause, RED);
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -861,7 +1052,9 @@ function drawDijagram() {                       // D: measured mean speed, tempe
     else shown.at = now;                        // paused: nothing new, keep the last mean
     win = { v: 0, T: 0, P: 0, n: 0 };
   }
+  ctx.save(); ctx.translate(10, VH - 4); ctx.scale(U, U); ctx.translate(-10, -324);
   drawDijagramValues(shown.v, shown.T, shown.P, shown.t);
+  ctx.restore();
 }
 function drawDijagramValues(Vsr, T, P, simTime) {   // (shadows the live globals on purpose)
   box(10, 230, 220, 324, LIGHTGRAY);
@@ -871,15 +1064,19 @@ function drawDijagramValues(Vsr, T, P, simTime) {   // (shadows the live globals
   outtextxy(120, 250, 't=' + fmtTime(simTime), RED);
   // bars: measured / expected; the line across them is the expected value (Maxwell mean speed, set T, set P)
   const vRef = Math.sqrt(8 * KB * Tset / (Math.PI * massKg()));
-  const bar = (x, val, ref, c, label) => {
-    const h = isFinite(val / ref) ? Math.max(0, Math.min(52, 32 * val / ref)) : 0;
+  // while a bar is dragged, all three are drawn against the values at the start of the drag, so a bar and its
+  // line rise when the value goes up (otherwise measured / expected stays ~1 and the bar would not move)
+  const d = barDrag && barDrag.moved ? barDrag : null;
+  const bar = (x, val, ref, c, label, ref0) => {
+    const k = d ? ref / ref0 : 1, h = isFinite(val / ref) ? Math.max(0, Math.min(52, 32 * k * val / ref)) : 0;
+    const ly = 320 - Math.max(0, Math.min(52, 32 * k));
     box(x, 320 - trunc(h), x + 20, 320, c);
-    line(x - 3, 288, x + 23, 288, BLACK);
+    line(x - 3, Math.round(ly), x + 23, Math.round(ly), BLACK);
     outtextxy(x + 26, 305, label, RED);
   };
-  bar(34, Vsr, vRef, BLUE, 'v');
-  bar(100, T, Tset, RED, 'T');
-  bar(165, P, Pset * 1e3, LIGHTBLUE, 'P');
+  bar(34, Vsr, vRef, BLUE, 'v', d && Math.sqrt(8 * KB * d.T0 / (Math.PI * massKg())));
+  bar(100, T, Tset, RED, 'T', d && d.T0);
+  bar(165, P, Pset * 1e3, LIGHTBLUE, 'P', d && d.P0 * 1e3);
   if (barDrag && barDrag.moved) {               // the value being set, over its bar
     const x = BARS[barDrag.k].x;
     const t = barDrag.k === 0 ? fmt(vRef, 0) + ' m/s' : barDrag.k === 1 ? fmt(Tset, 0) + ' K'
@@ -894,11 +1091,13 @@ function drawDijagramValues(Vsr, T, P, simTime) {   // (shadows the live globals
 const BARS = [{ x: 34, x0: 20, x1: 86 }, { x: 100, x0: 87, x1: 151 }, { x: 165, x0: 152, x1: 219 }];
 let barDrag = null, suppressClick = false;
 function barAt(x, y) {
+  [x, y] = toPanel(x, y);
   if (state !== 'sim' || pr !== 1 || y < 262 || y > 326) return -1;
   return BARS.findIndex(b => x >= b.x0 && x <= b.x1);
 }
 function setTemp(Tn) {
   Tn = Math.max(1, Math.min(99999, Tn));
+  // (velocities are in units of brzmol, so derive() heats / cools the whole gas at once)
   Pset *= Tn / Tset; Tset = Tn; derive();
 }
 function setPressure(Pn) {
@@ -919,7 +1118,7 @@ function matchCount() {                          // brm -> brmol now, so even a 
   }
 }
 function drawDos() {
-  box(0, 0, 639, 349, BLACK);
+  box(0, 0, SW - 1, SH - 1, BLACK);
   dosLines.forEach((s, i) => biosText(0, i, s, LIGHTGRAY));
   const last = dosLines.length - 1;
   if ((performance.now() / 250 | 0) % 2) box(dosLines[last].length * 8, last * 14 + 11, dosLines[last].length * 8 + 7, last * 14 + 12, LIGHTGRAY);
@@ -929,21 +1128,25 @@ function render(alpha) {
   const kx = canvas.width / SW, ky = canvas.height / SH;
   ctx.setTransform(kx, 0, 0, ky, 0, 0);
   if (state === 'dos') { drawDos(); return; }
-  box(0, 0, 639, 349, BLACK);
+  box(0, 0, SW - 1, SH - 1, BLACK);
   okvir();
   drawMenu();
   if (overSim && state !== 'sim') drawSim(alpha);   // dialog opened from the simulation: the paused world stays behind it
   if (state === 'space') drawSpace();
-  else if (state === 'desk') drawDesk();
-  else if (state === 'settings') drawSettings();
+  else if (state === 'desk' || state === 'settings') {
+    fitDlg(); ctx.save(); ctx.translate(dlg.tx, dlg.ty); ctx.scale(dlg.s, dlg.s);   // the 1991 layout, centred
+    if (state === 'desk') drawDesk(); else drawSettings();
+    ctx.restore();
+  }
   else if (state === 'sim') drawSim(alpha);
-  if (GL) GL.draw(state === 'sim' || overSim, Math.round(kx), Math.round(ky), Math.round(638 * kx), Math.round(328 * ky));
+  if (GL) GL.draw(state === 'sim' || overSim, Math.round(kx), Math.round(ky), Math.round(VW * kx), Math.round(VH * ky));
 }
 
 // ================================================================= control flow (main(), menu1(), podesavanje())
 function restart() {        // re-running 3DSIMUL.EXE: globals back to their initializers
-  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; brm = 0; xmax = 6400; ymax = 3480; zin = 2500; Mr = 2; pr = 1;
-  derive(); resetStats();
+  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; xmaxReg = 6400; ymaxReg = 3480; zin = 2500; Mr = 2; pr = 1;
+  derive();
+  applyBox(); resetStats();
   boot();
 }
 // Start-up: the simulation runs one step, pauses, and the 3Dsimul (about) box opens over it.
@@ -955,7 +1158,7 @@ function boot() {
 // 3Dsimul / Podesavanje opened from the running simulation: it pauses and stays behind the dialog.
 // Closing the dialog returns to the paused simulation; changed settings start a new one (still paused).
 let overSim = false, settingsBefore = null;
-const settingsNow = () => [Tset, Pset, dtfs, xmax, ymax, zin, Mr, dpm].join();
+const settingsNow = () => [Tset, Pset, dtfs, scrPm, Mr, dpm].join();
 function openFromSim(k) {
   setPaused(true); overSim = true; n0 = k;
   if (k === 1) state = 'desk';
@@ -966,7 +1169,7 @@ function closeDialog() {
   overSim = false; state = 'sim'; n0 = 3;
   if (settingsBefore !== null && settingsBefore !== settingsNow()) {
     resetSim();
-    toast('Nova podesavanja: simulacija pocinje iz pocetka');
+    toast(L().newSet);
   }
   settingsBefore = null;
 }
@@ -986,21 +1189,21 @@ function quit() {
   if (window.AndroidApp && typeof window.AndroidApp.quit === 'function') { window.AndroidApp.quit(); return; }
   state = 'dos';
   dosLines = ['C:\\PETNICA>'];
-  toast('Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL');
+  toast(L().dos);
 }
 let simAcc = 0, hinted = false;
 function startSim() {
   state = 'sim';
   simAcc = 0;
   step();
-  if (!hinted) { hinted = true; toast('Dodir, razmak ili Simulacija: pauza · D: parametri gasa · Esc: nazad u meni'); }
+  if (!hinted) { hinted = true; toast(L().hint); }
 }
 // Space: pause / continue. The state is frozen as it is (positions, flashes, interpolation), nothing resets.
 let paused = false;
 function setPaused(on) {
   paused = on;
   pauseBtn.innerHTML = on ? '&#9654;' : '&#10074;&#10074;';
-  pauseBtn.title = on ? 'Nastavi (razmak)' : 'Pauza (razmak)';
+  pauseBtn.title = on ? L().play : L().pauseT;
 }
 function endSim() { overSim = false; settingsBefore = null; state = 'menu'; n0 = 1; setPaused(false); replay = null; ring = []; }   // grafika() again; menu starts at the first item
 function step() {
@@ -1008,20 +1211,27 @@ function step() {
   statsFixed();                                  // always measured, so the D panel is current when shown
 }
 
-// T (K), P (kPa), step (fs), box, Mr, diameter (pm); the resulting N must also be 2..99999
-const RANGES = [[1, 99999], [1, 99999], [1, 99999], [641, 32500], [351, 32500], [200, 32500], [1, 10000], [10, 5000]];
-const SETTERS = [v => { Tset = v; }, v => { Pset = v; }, v => { dtfs = v; }, v => { xmax = v; }, v => { ymax = v; },
-                 v => { zin = v; }, v => { Mr = v; }, v => { dpm = v; }];
+// T (K), P (kPa), step (fs), screen width (pm, the one shown: full screen is wider), Mr, diameter (pm);
+// the resulting N must be 2..99999 and a molecule at most ~40% of the screen height
+const RANGES = [[1, 99999], [1, 99999], [1, 99999], [100, 99999], [1, 10000], [10, 5000]];
+const SETTERS = [v => { Tset = v; }, v => { Pset = v; }, v => { dtfs = v; },
+                 v => { scrPm = v * 640 / SW; }, v => { Mr = v; }, v => { dpm = v; }];
 function openEditor() {
   editing = { text: '' };
   edit.value = '';
   placeEdit();
+  focusEdit();
+}
+// The hidden number field gets the focus; in the Android app the WebView is also asked to show the keyboard,
+// since a focus() from script alone doesn't always bring it up there.
+function focusEdit() {
   edit.focus({ preventScroll: true });
+  if (window.AndroidApp && AndroidApp.showKeyboard) AndroidApp.showKeyboard();
 }
 function closeEditor(commit) {
   if (!editing) return;
   const text = editing.text;
-  editing = null;
+  editing = null; editEnd = performance.now();
   if (document.activeElement === edit) edit.blur();
   if (!commit) return;                          // Esc: editor returned -1, nothing happens
   let a = 0;
@@ -1030,8 +1240,8 @@ function closeEditor(commit) {
   if (a > hi || a < lo) { losUnos = true; return; }
   const old = settingsValues()[setW];
   SETTERS[setW](a);
-  const n = nFor();
-  if (n < 1.5 || n > 99999) { SETTERS[setW](Number(old)); losUnos = true; return; }   // too few / too many molecules
+  const n = nFor(), r = dpm * 1e-12 / unitM();
+  if (n < 1.5 || n > 99999 || r > 140) { SETTERS[setW](Number(old)); losUnos = true; return; }   // too few / too many molecules
   settingsBr[setW] = String(a);
   derive();
 }
@@ -1052,9 +1262,13 @@ function press(key) {
     else if (key === 'ArrowRight' && n0 < 4) n0++;
     else if (key === 'Enter') activate();
   } else if (state === 'space') {
-    state = 'desk';
+    if (key === 'ArrowRight') subStep(1);
+    else if (key === 'ArrowLeft') subStep(-1);
+    else if (key !== 'ArrowUp' && key !== 'ArrowDown') state = 'desk';
   } else if (state === 'desk') {
-    if (key === 'Enter' || key === 'Escape') closeDialog();
+    if (langOpen && (key === 'Enter' || key === 'Escape')) langOpen = false;
+    else if (key === 'Enter' || key === 'Escape') closeDialog();
+    else if (key === 'l' || key === 'L') setLang(lang === 'sr' ? 'en' : 'sr');
   } else if (state === 'settings') {
     if (editing) {
       if (key === 'Enter') closeEditor(true);
@@ -1075,7 +1289,7 @@ window.brownBack = function () {
 };
 
 // ---------------------------------------------------------------- input
-const KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Enter: 1, Escape: 1, d: 1, D: 1, ' ': 1 };
+const KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Enter: 1, Escape: 1, d: 1, D: 1, l: 1, L: 1, ' ': 1 };
 // F: full screen on/off (browser; the Android app is already full screen)
 function toggleFullscreen() {
   const d = document, el = d.documentElement;
@@ -1092,6 +1306,7 @@ window.addEventListener('keydown', e => {
 // the Keyboard Lock API exists (Chrome, Edge) we claim Esc while in full screen so it only stops the
 // simulation, and F or the button leaves full screen (holding Esc still exits, as the browser shows).
 document.addEventListener('fullscreenchange', () => {
+  layout();
   if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
 });
 window.addEventListener('keydown', e => {           // Z (zvuk): sound on/off, anywhere but the number editor
@@ -1121,6 +1336,28 @@ function toScreen(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * SW, (e.clientY - r.top) / r.height * SH];
 }
+// Simulirani prostor: a horizontal swipe on the subtitles steps them; a drag anywhere else stops the spin and
+// turns the pyramid by hand (sideways = around the vertical, up/down = tilt). A tap still closes the view.
+let swipe0 = null;
+canvas.addEventListener('pointerdown', e => {
+  swipe0 = state === 'space' ? { x: e.clientX, y: e.clientY, sub: toScreen(e)[1] >= subTop, rot: false } : null;
+  if (swipe0 && !swipe0.sub) { canvas.setPointerCapture(e.pointerId); swipe0.lx = e.clientX; swipe0.ly = e.clientY; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!swipe0 || swipe0.sub || state !== 'space') return;
+  if (!swipe0.rot && Math.hypot(e.clientX - swipe0.x, e.clientY - swipe0.y) < 8) return;
+  swipe0.rot = true; spin.auto = false;
+  const k = 3.2 / canvas.getBoundingClientRect().width;          // a full screen width ~ half a turn
+  spin.yaw -= (e.clientX - swipe0.lx) * k;
+  spin.pitch = Math.max(-1.45, Math.min(1.45, spin.pitch + (e.clientY - swipe0.ly) * k));
+  swipe0.lx = e.clientX; swipe0.ly = e.clientY;
+});
+canvas.addEventListener('pointerup', e => {
+  if (!swipe0 || state !== 'space') return;
+  const dx = e.clientX - swipe0.x, dy = e.clientY - swipe0.y, w = swipe0; swipe0 = null;
+  if (w.rot) { suppressClick = true; return; }
+  if (w.sub && Math.abs(dx) > 30 && Math.abs(dx) > 1.5 * Math.abs(dy)) { subStep(dx < 0 ? 1 : -1); suppressClick = true; }
+});
 canvas.addEventListener('pointerdown', e => {
   suppressClick = false;
   const [x, y] = toScreen(e), k = barAt(x, y);
@@ -1130,7 +1367,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   if (!barDrag) return;
-  const dy = barDrag.y0 - toScreen(e)[1];
+  const dy = (barDrag.y0 - toScreen(e)[1]) / U;     // up = more; in panel px, so the same feel at any UI scale
   if (Math.abs(dy) > 3) barDrag.moved = true;
   if (!barDrag.moved) return;
   const f = Math.pow(2, dy / 60);
@@ -1143,20 +1380,29 @@ canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', () => { barDrag = null; });
 canvas.addEventListener('click', e => {
   if (suppressClick) { suppressClick = false; return; }   // the end of a bar drag is not a tap
-  const [x, y] = toScreen(e);
+  let [x, y] = toScreen(e);
   if (state === 'dos') { restart(); return; }
   if (state === 'menu') {
-    if (y >= 300) { n0 = Math.min(4, Math.max(1, Math.floor(x / 160) + 1)); activate(); }
+    if (y >= SH - MB - 30 * U) { n0 = Math.min(4, Math.max(1, Math.floor(x / (SW / 4)) + 1)); activate(); }
   } else if (state === 'space') {
-    state = 'desk';                                 // tap anywhere: back to the 3Dsimul box
+    const a = subArrows;                            // the yellow arrows step the text
+    if (a && Math.abs(y - a.y) < a.h && Math.abs(x - a.l) < a.h) { subStep(-1); return; }
+    if (a && Math.abs(y - a.y) < a.h && Math.abs(x - a.r) < a.h) { subStep(1); return; }
+    state = 'desk';                                 // tap anywhere else: back to the 3Dsimul box
   } else if (state === 'desk') {
-    if (onLink(x, y)) state = 'space'; else closeDialog();
+    const [dx, dy] = toDlg(x, y), it = langItemAt(dx, dy);
+    if (it >= 0 && it < LANGS.length) { setLang(LANGS[it]); langOpen = false; }
+    else if (onLangBox(dx, dy)) langOpen = !langOpen;
+    else if (langOpen) langOpen = false;
+    else if (onLink(dx, dy)) openSpace();
+    else closeDialog();
   } else if (state === 'settings') {
     // any of the bottom menu buttons works like OK: close Podesavanje (a number not yet confirmed is dropped)
-    if (y >= 328) { closeEditor(false); losUnos = false; closeDialog(); return; }
+    if (y >= SH - MB - 2) { closeEditor(false); losUnos = false; closeDialog(); return; }
+    [x, y] = toDlg(x, y);                        // the dialog's own coordinates
     if (losUnos) { losUnos = false; return; }
     if (editing) {
-      if (x >= 250 && x <= 305 && y >= cellY(setW) - 4 && y <= cellY(setW) + 20) edit.focus({ preventScroll: true });
+      if (x >= 250 && x <= 305 && y >= cellY(setW) - 4 && y <= cellY(setW) + 20) focusEdit();
       else closeEditor(false);
       return;
     }
@@ -1166,11 +1412,11 @@ canvas.addEventListener('click', e => {
     setW = row;
     settingsKey('Enter');
   } else if (state === 'sim') {
-    if (y >= 328) {                     // bottom bar: 3Dsimul / Podesavanje over the paused sim, Simulacija = pause / continue
-      const k = Math.min(4, Math.max(1, Math.floor(x / 160) + 1));
+    if (y >= SH - MB - 2) {             // bottom bar: 3Dsimul / Podesavanje over the paused sim, Simulacija = pause / continue
+      const k = Math.min(4, Math.max(1, Math.floor(x / (SW / 4)) + 1));
       if (k === 3) setPaused(!paused); else if (k === 4) quit(); else openFromSim(k);
     }
-    else if (pr === 1 && x >= 11 && x <= 221 && y >= 231 && y <= 325) pr = -1;   // tap on the D panel hides it
+    else if (pr === 1 && (([px, py]) => px >= 11 && px <= 221 && py >= 231 && py <= 325)(toPanel(x, y))) pr = -1;   // tap on the D panel hides it
     else setPaused(!paused);                                                        // anywhere else: pause / continue
   }
 });
@@ -1194,23 +1440,78 @@ else {
   fullBtn.addEventListener('mousedown', e => e.preventDefault());
   fullBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
 }
-soundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn); if (soundOn) testClick(); toast(soundOn ? 'Zvuk sudara: ukljucen (Z)' : 'Zvuk sudara: iskljucen (Z)'); });
+soundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn); if (soundOn) testClick(); toast(soundOn ? L().soundOn : L().soundOff); });
 setSound(soundOn, true);
+// titles of the HTML buttons follow the language too
+function applyLangUI() {
+  document.documentElement.lang = lang;
+  resetBtn.title = L().reset; gaugeBtn.title = L().gauge; soundBtn.title = L().sound;
+  const fb = document.getElementById('full'); if (fb) fb.title = L().full;
+  setPaused(paused); setReplay(replayOn);
+}
+applyLangUI();
 let toastT = 0;
 function toast(s) {
   toastEl.textContent = s; toastEl.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
 }
 
-// ---------------------------------------------------------------- layout: the 4:3 screen, as large as fits
+// ---------------------------------------------------------------- layout
+// Window: the 640 x 350 screen at 4:3, as large as fits. Full screen (and the Android app): the whole display,
+// with the logical screen grown to its shape (rotation included), and the box resized with it.
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || window.AndroidApp);
+function applyBox() {                            // xmax/ymax for the current screen, N follows, gas kept
+  xmax = Math.round(xmaxReg * SW / 640); ymax = Math.round(ymaxReg * SH / 350);
+  derive();
+  if (!brm) return;
+  replay = null; ring = [];
+  let n = brm;                                   // molecules now outside the box leave
+  for (let i = n - 1; i >= 0; i--) if (outsideF(M[i].x, M[i].y, M[i].z)) { const t = M[i]; M[i] = M[n - 1]; M[n - 1] = t; n--; }
+  brm = n;
+  matchCount();                                  // and the count is topped up (uniformly) or cut to N = PV/kT
+}
+function setScreen(sw, sh, u) {
+  if (u !== U) {
+    U = u; MB = Math.round(20 * U);
+  }
+  if (sw === SW && sh === SH && VH === SH - MB - 2) return;
+  SW = sw; SH = sh; VW = SW - 2; VH = SH - MB - 2;
+  fitDlg();
+  gaugeBtn.style.bottom = 'calc(' + (100 * MB / SH) + '% + 8px)';
+  applyBox();
+  if (state === 'settings') settingsBr = settingsValues();
+}
+let lastFit = null, kbView = null, editEnd = -1e9;
 function layout() {
+  const full = isFull();
+  document.body.classList.toggle('full', full);
   const vw = app.clientWidth, vh = app.clientHeight;
   const cs = getComputedStyle(app);
   const iw = vw - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const ih = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  let w = Math.min(iw, ih * 4 / 3);
-  w = Math.max(160, Math.floor(w));
-  const h = Math.floor(w * 3 / 4);
+  // The on-screen keyboard shrinks the page (same width, much less height) while a number is typed: the
+  // simulated box must not change then, so the screen keeps its size and slides up to keep the field visible.
+  if (full && lastFit && Math.abs(iw - lastFit.iw) < 2 && ih < lastFit.ih - 80 &&
+      (editing || performance.now() - editEnd < 1500)) {
+    kbView = { top: app.getBoundingClientRect().top + parseFloat(cs.paddingTop), ih };
+    placeEdit();
+    return;
+  }
+  kbView = null; wrap.style.transform = '';
+  lastFit = { iw, ih };
+  let w, h;
+  if (full) {
+    w = Math.max(160, Math.floor(iw)); h = Math.max(120, Math.floor(ih));
+    const a = w / h / PIX;                       // logical width / height that fills the display
+    // phones: CSS px per logical px is small, so the UI is drawn up to 2x larger
+    const k = Math.min(w / (a >= 640 / 350 ? 350 * a : 640), h / (a >= 640 / 350 ? 350 : 640 / a));
+    const u = Math.max(1, Math.min(2, Math.round(2.2 / k * 4) / 4));
+    if (a >= 640 / 350) setScreen(Math.round(350 * a), 350, u); else setScreen(640, Math.round(640 / a), u);
+  } else {
+    w = Math.max(160, Math.floor(Math.min(iw, ih * 4 / 3)));
+    h = Math.floor(w * 3 / 4);
+    setScreen(640, 350, 1);
+  }
   wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -1219,8 +1520,15 @@ function layout() {
 }
 function placeEdit() {
   const w = wrap.clientWidth / SW, h = wrap.clientHeight / SH;
-  edit.style.left = (256 * w) + 'px'; edit.style.top = ((cellY(setW) - 1) * h) + 'px';
-  edit.style.width = (46 * w) + 'px'; edit.style.height = (17 * h) + 'px';
+  fitDlg(); edit.style.left = ((dlg.tx + 256 * dlg.s) * w) + 'px'; edit.style.top = ((dlg.ty + (cellY(setW) - 1) * dlg.s) * h) + 'px';
+  edit.style.width = (46 * dlg.s * w) + 'px'; edit.style.height = (17 * dlg.s * h) + 'px';
+  if (kbView) {                                  // keyboard up: slide the screen so the field sits above it
+    wrap.style.transform = '';
+    const r = edit.getBoundingClientRect(), lo = kbView.top + 12, hi = kbView.top + kbView.ih - 12;
+    let shift = Math.max(0, r.bottom - hi); shift = Math.min(shift, Math.max(0, r.top - lo));
+    const up = r.top - shift < lo ? r.top - lo : shift;
+    wrap.style.transform = 'translateY(' + (-up) + 'px)';
+  }
 }
 window.addEventListener('resize', layout);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);

@@ -1,0 +1,58 @@
+3Dsimul: Brownian Motion - Privacy Policy
+Effective 6 December 2026
+
+3Dsimul (Android package com.sabacdroid.petnica3dsimul) is a physics
+simulation by Zoran Dimitrijevic, published under SabacDroid.
+
+The app does not collect, store on a server, or share any personal data.
+
+- It requests no Android permissions, not even Internet access. It runs
+  entirely offline from files inside the app.
+- It has no accounts, ads, analytics, crash reporting or third-party SDKs.
+- The only data it saves is three preferences on your device: the language,
+  sound on/off and slow-motion replay on/off. They never leave the device
+  and are removed when you uninstall the app or clear its data.
+- Simulation settings you enter (temperature, pressure and so on) exist
+  only in memory while the app runs.
+
+Google Play may collect data about installs and app usage under Google's
+privacy policy (https://policies.google.com/privacy); the developer only
+sees aggregate statistics in the Play Console.
+
+The app is suitable for all ages and collects nothing from children.
+
+If this policy changes, the new version will be posted at this address with
+a new effective date. Questions: use the developer contact email shown on
+the app's Google Play page.
+
+------------------------------------------------------------------------
+
+Политика приватности (српски)
+На снази од 6. децембра 2026.
+
+3Dsimul (Android пакет com.sabacdroid.petnica3dsimul) је физичка
+симулација коју је направио Зоран Димитријевић, објављена под именом
+SabacDroid.
+
+Апликација не прикупља, не шаље на сервер и не дели никакве личне податке.
+
+- Не тражи никакве Android дозволе, чак ни приступ интернету. Ради
+  потпуно без мреже, из датотека унутар апликације.
+- Нема налога, реклама, аналитике, извештавања о грешкама ни SDK-ова
+  трећих страна.
+- Једино што чува су три подешавања на вашем уређају: језик, звук
+  укључен/искључен и успорени снимак укључен/искључен. Она никад не
+  напуштају уређај и бришу се када деинсталирате апликацију или обришете
+  њене податке.
+- Подешавања симулације која унесете (температура, притисак итд.) постоје
+  само у меморији док апликација ради.
+
+Google Play може прикупљати податке о инсталацијама и коришћењу у складу
+са Google политиком приватности (https://policies.google.com/privacy);
+програмер у Play Console-у види само збирну статистику.
+
+Апликација је погодна за све узрасте и не прикупља ништа од деце.
+
+Ако се ова политика промени, нова верзија биће објављена на овој адреси са
+новим датумом. Питања: користите имејл адресу програмера наведену на
+страници апликације на Google Play-у.
