@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>3D simulacija Braunovog kretanja</title>
+<!--
+  3DSIMUL: 3D simulacija Braunovog kretanja (3D simulation of Brownian motion).
+  Original: Turbo C + BGI, VGA 640x350x16, IS Petnica, July 1991, by Zoran Dimitrijevic (KRC).
+  Source: https://github.com/zorand/Petnica (3dsimul.c). This is a single-file HTML/JS port, 2026.
+
+  Physics (the bugs of the 1991 code fixed; petnica1991.html keeps the original, quirks and all):
+  elastic collisions of equal spheres, molecules entering through every face of the frustum with a Maxwell
+  distribution of speeds, the whole box projected on screen. Real units: a ball is one molecule at its
+  kinetic diameter (H2: 290 pm); temperature, pressure and the time per step set the speeds and the number
+  of molecules (N = PV/kT); the D panel measures mean speed, T and P (kinetic + collision virial).
+  This is the modernised version; petnica1991.html keeps the straight port. Here the molecules are drawn as
+  lit 3D spheres with WebGL (2D-gradient fallback) instead of the three flat ellipses.
+  Depth shading (near balls bright, far ones dark), and every collision flashes both molecules and plays a
+  short panned click (Web Audio; Z or the speaker key mutes, remembered).
+  The simulation steps at 20 Hz (roughly a 1991 386 with FPU); drawing interpolates at the display rate.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { color: #a8a8a8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+         -webkit-touch-callout: none; overscroll-behavior: none; }
+  #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px;
+         padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+                  max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; }
+  #wrap { position: relative; flex: none; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #screen { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer;
+            box-shadow: 0 0 0 1px #0a0a1a, 0 0 48px rgba(84, 84, 252, .18); }
+  #edit { position: absolute; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; color: transparent;
+          background: transparent; caret-color: transparent; outline: none; pointer-events: none; }
+  #toast { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); max-width: 92%;
+           padding: 6px 12px; border-radius: 6px; background: rgba(0, 0, 0, .78); color: #fcfc54;
+           font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; text-align: center; pointer-events: none;
+           opacity: 0; transition: opacity .4s; }
+  #toast.on { opacity: 1; }
+  /* the sound toggle, over the simulation in its top right corner */
+  #hud { position: absolute; top: 2.5%; right: 1.6%; display: flex; gap: 8px; }
+  #hud[hidden], .h[hidden] { display: none; }
+  #pause { font-size: 12px; letter-spacing: -2px; }
+  .h { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(132, 132, 252, .45); padding: 0;
+       background: rgba(10, 10, 30, .55); color: #d8d8fc; font: 600 17px/1 system-ui, sans-serif; cursor: pointer;
+       display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+       -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .h:active { background: #5454fc; color: #fcfc54; }
+  /* D (gas parameters) button: bottom left of the scene, where the D panel opens; hidden while it is open */
+  #gauge { position: absolute; left: 1.6%; bottom: calc(100% * 20 / 350 + 8px); }
+  #replay.on { color: #fcfc54; border-color: rgba(252, 252, 84, .55); }
+  #replay .sand { opacity: 0; }                   /* empty hourglass when off, bright sand when on */
+  #replay.on .sand { opacity: 1; }
+  #sound { font-size: 19px; }
+  #perf { align-self: center; padding: 3px 8px; border-radius: 6px; background: rgba(10, 10, 30, .55);
+          color: #a8a8fc; font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; }
+  #perf:empty { display: none; }
+  @media (hover: hover) and (pointer: fine) { .h { width: 36px; height: 36px; font-size: 14px; } #sound { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="wrap">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <canvas id="screen" aria-label="3D simulacija Braunovog kretanja"></canvas>
+    <input id="edit" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" maxlength="5" aria-label="broj">
+    <div id="toast"></div>
+    <div id="hud">
+      <span id="perf"></span>
+      <button tabindex="-1" class="h" id="reset" aria-label="simulacija iz pocetka" title="Simulacija iz pocetka (R)" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19.5 12 a7.5 7.5 0 1 1 -2.2 -5.3"/>
+          <path d="M18.2 3.6 v3.6 h-3.6"/>
+        </svg>
+      </button>
+      <button tabindex="-1" class="h" id="replay" aria-label="usporeni snimak sudara" title="Usporeni snimak sudara (U)" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 3 h12 M6 21 h12"/>
+          <path d="M7 3 v2.5 c0 3 5 4.5 5 6.5 c0 2 -5 3.5 -5 6.5 V21 M17 3 v2.5 c0 3 -5 4.5 -5 6.5 c0 2 5 3.5 5 6.5 V21"/>
+          <path class="sand" d="M8.6 6.6 h6.8 c-.6 1.9 -3.4 3 -3.4 4.6 c0 -1.6 -2.8 -2.7 -3.4 -4.6 z M8.4 20 c.4 -2.4 3.6 -3.4 3.6 -5.6 c0 2.2 3.2 3.2 3.6 5.6 z" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
+      <button tabindex="-1" class="h" id="pause" aria-label="pauza" title="Pauza (razmak)" hidden>&#10074;&#10074;</button>
+      <button tabindex="-1" class="h" id="full" aria-label="ceo ekran" title="Ceo ekran (F)">&#x26F6;</button>
+      <button tabindex="-1" class="h" id="sound" aria-label="zvuk" title="Zvuk (Z)">&#128266;</button>
+    </div>
+    <button tabindex="-1" class="h" id="gauge" aria-label="parametri gasa" title="Parametri gasa (D)" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="13" r="9"/>
+          <path d="M6.3 16.5 l1.3 -.75 M5 12 h1.5 M7.2 7.6 l1.05 1.05 M12 4.9 v1.5 M16.8 7.6 l-1.05 1.05 M19 12 h-1.5 M17.7 16.5 l-1.3 -.75" stroke-width="1.4"/>
+          <path d="M12 13 L16 8.6" stroke-width="2.1"/>
+          <circle cx="12" cy="13" r="1.6" fill="currentColor" stroke="none"/>
+          <path d="M8.5 19.2 h7" stroke-width="1.4"/>
+        </svg>
+      </button>
+  </div>
+</div>
+<script>
+'use strict';
+
+// ---------------------------------------------------------------- VGA screen: 640x350, 16 colors, shown at 4:3
+const SW = 640, SH = 350;
+const PAL = {
+  0: '#000000', 1: '#0000a8', 4: '#a80000', 7: '#a8a8a8', 9: '#5454fc', 14: '#fcfc54', 15: '#fcfcfc',
+  // setrgbpalette(2,20,40,255) / (3,20,55,255): BGI keeps the top 6 bits of each byte
+  2: 'rgb(20,40,252)', 3: 'rgb(20,52,252)'
+};
+const BLACK = 0, BLUE = 1, RED = 4, LIGHTGRAY = 7, LIGHTBLUE = 9, YELLOW = 14;
+
+// Borland "Small font" (LITT.CHR, size 4 = 1:1), strokes decoded from the file shipped with 3dsimul.
+const FONT = {"first":32,"top":6,"g":[[6,[]],[3,[[0,0,0,0],[0,2,0,7]]],[5,[[0,4,0,6],[2,6,2,4]]],[6,[[1,0,1,6],[3,6,3,0],[0,4,3,4,4,4],[0,2,4,2]]],[6,[[0,1,1,0,3,0,4,1,4,2,3,3,1,3,0,4,0,5,1,6,3,6,4,5],[2,6,2,0]]],[6,[[0,1,5,6],[0,6,0,7,1,7,1,6,0,6],[4,0,4,1,5,1,5,0,4,0]]],[6,[[4,0,3,1,2,0,1,0,0,1,0,2,1,3,0,4,0,5,1,6,2,6,3,5,3,4,3,4,2,3,3,2,3,1],[4,3,3,2],[1,3,2,3]]],[4,[[1,7,1,5,0,4]]],[5,[[2,0,0,2,0,4,2,6]]],[5,[[0,0,2,2,2,4,0,6]]],[6,[[0,5,4,1],[0,1,4,5],[0,3,4,3],[2,1,2,5]]],[6,[[0,3,4,3],[2,5,2,1]]],[6,[[1,-1,2,0,2,1,1,1,1,0,2,0,1,-1],[1,-1,0,-2]]],[6,[[0,3,4,3]]],[5,[[0,0,0,1,1,1,1,0,0,0]]],[6,[[0,0,4,4]]],[6,[[0,5,1,6,3,6,4,5,4,1,3,0,1,0,0,1,0,5]]],[5,[[0,0,2,0,1,0,1,6,1,6,0,5]]],[6,[[4,0,0,0,4,4,4,5,3,6,1,6,0,5]]],[6,[[0,5,1,6,3,6,4,5,4,4,4,4,4,4,4,4,3,3,2,3,3,3,4,2,4,1,3,0,1,0,0,1]]],[6,[[3,0,3,6,0,3,4,3]]],[6,[[4,6,0,6,0,3,2,4,3,4,4,3,4,1,3,0,1,0,0,1]]],[6,[[4,6,2,5,0,3,0,1,1,0,3,0,4,1,4,2,3,3,0,3]]],[6,[[0,6,4,6,4,5,0,1,0,0]]],[6,[[0,5,1,6,3,6,4,5,4,4,3,3,4,2,4,1,3,0,1,0,0,1,0,2,1,3,0,4,0,5],[1,3,3,3]]],[6,[[0,1,1,0,3,0,4,1,4,5,3,6,1,6,0,5,0,4,1,3,4,3]]],[5,[[0,4,1,4,1,3,0,3,0,4],[0,1,1,1,1,0,0,0,0,1]]],[5,[[0,3,0,4,1,4,1,3,0,3],[0,1,1,1,1,0,0,-1],[1,0,0,0,0,1]]],[6,[[3,0,0,3,3,6]]],[6,[[0,2,4,2],[0,4,4,4]]],[5,[[0,0,3,3,0,6]]],[6,[[0,5,1,6,3,6,4,5,4,4,2,2],[2,0,2,0]]],[6,[[3,2,3,3,2,3,2,2,3,2,4,3,4,5,3,6,1,6,0,5,0,1,1,0,4,0]]],[6,[[0,0,0,4,2,6,4,4,4,0,4,3,0,3]]],[6,[[0,6,0,0,3,0,4,1,4,2,3,3,0,3,0,3,0,3,0,3,3,3,4,4,4,5,3,6,0,6]]],[6,[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1]]],[6,[[0,6,0,0,3,0,4,1,4,5,3,6,0,6]]],[6,[[4,6,0,6,0,3,2,3,0,3,0,0,4,0]]],[6,[[4,6,0,6,0,3,2,3,0,3,0,0]]],[6,[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,3,2,3]]],[6,[[0,6,0,0,0,3,4,3,4,6,4,0]]],[5,[[0,6,2,6,1,6,1,0,0,0,2,0]]],[6,[[4,6,2,6,3,6,3,1,2,0,1,0,0,1]]],[6,[[0,6,0,0,0,2,4,6,1,3,4,0]]],[6,[[0,6,0,0,4,0]]],[6,[[0,0,0,6,2,4,4,6,4,0]]],[6,[[0,0,0,6,4,0,4,6]]],[6,[[3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,5,3,6]]],[6,[[0,0,0,6,3,6,4,5,4,3,3,2,0,2]]],[6,[[4,1,4,5,3,6,1,6,0,5,0,1,1,0,3,0],[2,2,4,0],[3,0,4,1]]],[6,[[0,0,0,6,3,6,4,5,4,3,3,2,0,2],[2,2,4,0]]],[6,[[4,5,3,6,1,6,0,5,0,4,1,3,3,3,4,2,4,1,3,0,1,0,0,1]]],[6,[[0,6,4,6,2,6,2,0]]],[6,[[0,6,0,1,1,0,3,0,4,1,4,6]]],[6,[[0,6,0,2,2,0,4,2,4,6]]],[6,[[0,6,0,0,2,2,4,0,4,6]]],[6,[[0,6,4,0],[4,6,0,0]]],[6,[[0,6,0,5,2,3,4,5,4,6],[2,3,2,0]]],[6,[[0,6,4,6,4,5,0,1,0,0,4,0]]],[5,[[2,0,0,0,0,6,2,6]]],[6,[[4,0,0,4]]],[5,[[0,0,2,0,2,6,0,6]]],[6,[[0,3,2,5,4,3]]],[6,[[0,-1,4,-1]]],[6,[[0,5,2,3]]],[6,[[1,4,3,4,4,3,4,0,1,0,0,1,1,2,4,2]]],[6,[[0,6,0,0,3,0,4,1,4,2,4,3,3,4,0,4]]],[6,[[4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[4,6,4,0,1,0,0,1,0,3,1,4,4,4]]],[6,[[3,0,1,0,0,1,0,3,1,4,3,4,4,3,4,2,0,2]]],[5,[[1,0,1,5,1,3,0,3,2,3,1,3,1,5,2,6]]],[6,[[2,-2,3,-2,4,-1,4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[0,6,0,0,0,3,1,4,3,4,4,3,4,0]]],[5,[[0,0,2,0,1,0,1,4,0,4],[1,6,1,6]]],[6,[[0,-2,1,-2,2,-1,2,4],[2,6,2,6]]],[6,[[0,0,0,6],[0,2,3,4],[0,2,3,0]]],[5,[[0,0,2,0,1,0,1,6,0,6]]],[6,[[0,0,0,4,1,4,2,3,2,0,2,3,3,4,4,3,4,0]]],[6,[[0,0,0,4,3,4,4,3,4,0]]],[6,[[1,0,3,0,4,1,4,3,3,4,1,4,0,3,0,1,1,0]]],[6,[[0,-2,0,4,3,4,4,3,4,1,3,0,0,0]]],[6,[[4,-2,4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[0,4,0,0,0,2,1,3,2,4,3,4]]],[6,[[0,0,3,0,4,1,3,2,1,2,0,3,1,4,4,4]]],[5,[[1,5,1,4,0,4,2,4,1,4,1,1,2,0]]],[6,[[0,4,0,1,1,0,4,0,4,4]]],[6,[[0,4,2,0,4,4]]],[6,[[0,4,0,1,1,0,2,1,3,0,4,1,4,4]]],[6,[[0,4,4,0,2,2,4,4,0,0]]],[6,[[0,4,0,1,1,0,4,0,4,-1,3,-2,2,-2],[4,0,4,4]]],[6,[[0,4,4,4,0,0,4,0]]],[5,[[3,6,2,6,1,5,1,4,0,3,1,2,1,1,2,0,3,0]]],[4,[[0,5,0,-1]]],[6,[[0,6,1,6,2,5,2,4,3,3,2,2,2,1,1,0,0,0]]],[6,[[0,2,1,3,3,3,4,4]]],[6,[[0,3,0,0,4,0,4,3,2,5,0,3]]]]};
+
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('wrap');
+const app = document.getElementById('app');
+const hud = document.getElementById('hud');
+const pauseBtn = document.getElementById('pause');
+const gaugeBtn = document.getElementById('gauge');
+const resetBtn = document.getElementById('reset');
+const replayBtn = document.getElementById('replay');
+const perfEl = document.getElementById('perf');
+const edit = document.getElementById('edit');
+const toastEl = document.getElementById('toast');
+const soundBtn = document.getElementById('sound');
+
+function box(x1, y1, x2, y2, c) {           // BGI bar(): inclusive pixel corners
+  if (x2 < x1) [x1, x2] = [x2, x1];
+  if (y2 < y1) [y1, y2] = [y2, y1];
+  ctx.fillStyle = PAL[c];
+  ctx.fillRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+}
+function rectangle(x1, y1, x2, y2, c) {
+  ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1;
+  ctx.strokeRect(x1 + .5, y1 + .5, x2 - x1, y2 - y1);
+}
+function line(x1, y1, x2, y2, c) {
+  ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1; ctx.lineCap = 'square';
+  ctx.beginPath(); ctx.moveTo(x1 + .5, y1 + .5); ctx.lineTo(x2 + .5, y2 + .5); ctx.stroke();
+}
+function outtextxy(x, y, s, c) {             // stroked font, LEFT_TEXT / TOP_TEXT
+  ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1; ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
+  ctx.beginPath();
+  for (const ch of String(s)) {
+    const g = FONT.g[ch.charCodeAt(0) - FONT.first];
+    if (!g) { x += 6; continue; }
+    for (const p of g[1]) {
+      ctx.moveTo(x + p[0] + .5, y + FONT.top - p[1] + .5);
+      for (let i = 2; i < p.length; i += 2) ctx.lineTo(x + p[i] + .5, y + FONT.top - p[i + 1] + .5);
+    }
+    x += g[0];
+  }
+  ctx.stroke();
+}
+const textW = s => [...String(s)].reduce((w, ch) => w + ((FONT.g[ch.charCodeAt(0) - FONT.first] || [6])[0]), 0);
+function fillellipse(x, y, rx, ry, fill, outline) {
+  if (rx < 1 || ry < 1) { box(x - rx, y - ry, x + rx, y + ry, outline); return; }
+  ctx.beginPath(); ctx.ellipse(x + .5, y + .5, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = PAL[fill]; ctx.fill();
+  ctx.strokeStyle = PAL[outline]; ctx.lineWidth = 1; ctx.stroke();
+}
+function biosText(col, row, s, c) {          // 8x14 BIOS text cell (printf in graphics mode, DOS prompt)
+  ctx.fillStyle = PAL[c];
+  ctx.font = 'bold 13px ui-monospace, "Courier New", Menlo, Consolas, monospace';
+  ctx.textBaseline = 'alphabetic';
+  for (let i = 0; i < s.length; i++) ctx.fillText(s[i], (col + i) * 8 + .5, row * 14 + 11);
+}
+const trunc = Math.trunc;
+
+// ---------------------------------------------------------------- program state (globals of 3dsimul.c)
+const R = 100, NA = 6.02214076e23, KB = 1.380649e-23;
+// Real units. A ball is one molecule at its kinetic diameter (dpm picometres = R world units), so one world
+// unit is dpm/100 pm. The settings are physical: temperature (K), pressure (kPa), real time per 20 Hz step
+// (fs), box size, molar mass and diameter. From them follow the number of molecules N = PV/kT and the step
+// length brzmol (world units per step for |V| = sqrt(2), the rms of the dimensionless velocities).
+// Defaults: hydrogen at 300 K and 5 atm, ~61 molecules, 64 fs per step (~10^12 times slower than real).
+let Tset = 300, Pset = 500, dtfs = 64, dpm = 290;
+let brmol = 60, brm = 0, xmax = 6400, ymax = 3480, zmax = 2500, zin = 2500, Mr = 2;
+let brzmol = 30, pr = 1;
+let Vsr = 0, T = 0, P = 0, simTime = 0, vir = 0, statsN = 0;   // measured: m/s, K, Pa, s
+const unitM = () => dpm * 1e-12 / R;                              // metres per world unit
+const massKg = () => Mr * 1e-3 / NA;
+const volUnits = () => { const a = xmax * ymax, b = 640 * 350; return zin / 3 * (a + b + Math.sqrt(a * b)); };  // frustum, collision space
+const volM3 = () => volUnits() * unitM() ** 3;
+const nFor = () => Pset * 1e3 * volM3() / (KB * Tset);            // ideal gas: N = PV/kT
+const vrmsSet = () => Math.sqrt(3 * KB * Tset / massKg());
+function derive() {
+  brmol = Math.max(2, Math.round(nFor()));
+  brzmol = vrmsSet() * dtfs * 1e-15 / (unitM() * Math.SQRT2);
+}
+derive();
+const M = [];
+function ensureM(n) {                           // no fixed array of 100 any more: grows with the molecule count
+  while (M.length < n + 4) M.push({ x: 0, y: 0, z: 0, Vx: 0, Vy: 0, Vz: 0, px: 0, py: 0, pz: 0, fl: 0, id: M.length, gen: 0 });
+}
+ensureM(100);
+const fresh = m => { m.px = m.x; m.py = m.y; m.pz = m.z; };
+
+const pozF = () => zin / zmax;
+
+const random = n => Math.floor(Math.random() * n);
+function povelicini() {                         // qsort by z: far (small) first
+  const a = M.slice(0, brm).sort((p, q) => p.z - q.z);
+  for (let i = 0; i < brm; i++) M[i] = a[i];
+}
+function resetStats() { Vsr = 0; T = 0; P = 0; simTime = 0; vir = 0; statsN = 0; shown = null; win = { v: 0, T: 0, P: 0, n: 0 }; }
+// The D panel shows the mean of every step of the last 200 ms (4 steps at 20 Hz), refreshed 5 times a second.
+let shown = null, win = { v: 0, T: 0, P: 0, n: 0 };
+
+// ================================================================= physics
+const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+const SIG = Math.sqrt(2 / 3);                    // rms speed sqrt(2), like the original |V|
+function boundsF(z) { const fx = (xmax / 2 - 320) * z / zmax, fy = (ymax / 2 - 175) * z / zmax; return [fx, xmax - fx, fy, ymax - fy]; }
+function outsideF(x, y, z) {
+  if (z < 0 || z > zmax) return true;
+  const b = boundsF(z);
+  return x < b[0] - R / 2 || x > b[1] + R / 2 || y < b[2] - R / 2 || y > b[3] + R / 2;
+}
+function overlapsF(m, upto) {
+  const p = pozF();
+  for (let j = 0; j < upto; j++) {
+    const o = M[j]; if (o === m) continue;
+    if ((m.x - o.x) ** 2 + (m.y - o.y) ** 2 + (p * (m.z - o.z)) ** 2 < R * R) return true;
+  }
+  return false;
+}
+// Spawning, so that the gas is uniform in space. The visible region is a frustum (a cut pyramid): the far
+// wall z=0 is xmax x ymax, the near wall z=zmax is 640 x 350, and the four sides slant between them. It is
+// a window into an endless gas: molecules leave through any face and new ones enter through every face
+// (near wall included) at a rate proportional to the face's area, which is what keeps the density uniform.
+// Entering velocities are Maxwellian with the normal component flux-weighted (Rayleigh distributed).
+// Geometry is done in collision space, where z is scaled by poz.
+function faces() {
+  const p = pozF(), cx = (xmax / 2 - 320) / zmax, cy = (ymax / 2 - 175) / zmax;
+  const L = p * zmax;                                    // depth of the frustum in collision space
+  const a = cx / p, b = cy / p;                           // side slopes dx/dzp, dy/dzp
+  const avgH = (ymax + 350) / 2, avgW = (xmax + 640) / 2;
+  return [
+    { k: 'far', area: xmax * ymax },
+    { k: 'near', area: 640 * 350 },
+    { k: 'left', area: avgH * L * Math.hypot(1, a), s: a },
+    { k: 'right', area: avgH * L * Math.hypot(1, a), s: a },
+    { k: 'top', area: avgW * L * Math.hypot(1, b), s: b },
+    { k: 'bottom', area: avgW * L * Math.hypot(1, b), s: b }
+  ];
+}
+// depth z with probability proportional to f(z), f linear and positive on [0, zmax]
+function zWeighted(f0, f1) {
+  for (;;) { const z = Math.random() * zmax; if (Math.random() * Math.max(f0, f1) <= f0 + (f1 - f0) * z / zmax) return z; }
+}
+function inflow(m) {
+  const F = faces(), p = pozF();
+  let r = Math.random() * F.reduce((t, f) => t + f.area, 0), f = F[0];
+  for (const g of F) { if ((r -= g.area) <= 0) { f = g; break; } }
+  let nx = 0, ny = 0, nz = 0;                             // inward unit normal, collision space
+  if (f.k === 'far') { m.z = 0; m.x = Math.random() * xmax; m.y = Math.random() * ymax; nz = 1; }
+  else if (f.k === 'near') { m.z = zmax; const b = boundsF(zmax); m.x = b[0] + Math.random() * 640; m.y = b[2] + Math.random() * 350; nz = -1; }
+  else if (f.k === 'left' || f.k === 'right') {
+    m.z = zWeighted(ymax, 350); const b = boundsF(m.z);
+    m.y = b[2] + Math.random() * (b[3] - b[2]);
+    const h = Math.hypot(1, f.s);
+    if (f.k === 'left') { m.x = b[0]; nx = 1 / h; nz = -f.s / h; } else { m.x = b[1]; nx = -1 / h; nz = -f.s / h; }
+  } else {
+    m.z = zWeighted(xmax, 640); const b = boundsF(m.z);
+    m.x = b[0] + Math.random() * (b[1] - b[0]);
+    const h = Math.hypot(1, f.s);
+    if (f.k === 'top') { m.y = b[2]; ny = 1 / h; nz = -f.s / h; } else { m.y = b[3]; ny = -1 / h; nz = -f.s / h; }
+  }
+  let vx = gauss() * SIG, vy = gauss() * SIG, vz = gauss() * SIG;
+  const along = vx * nx + vy * ny + vz * nz;
+  let u = 0; while (!u) u = Math.random();
+  const vn = SIG * Math.sqrt(-2 * Math.log(u));           // flux-weighted normal speed
+  m.Vx = vx + (vn - along) * nx; m.Vy = vy + (vn - along) * ny; m.Vz = vz + (vn - along) * nz;
+}
+// start-up: molecules placed uniformly in the volume (depth weighted by the cross-section area)
+function fillUniform(m) {
+  const A = z => { const b = boundsF(z); return (b[1] - b[0]) * (b[3] - b[2]); };
+  for (;;) { m.z = Math.random() * zmax; if (Math.random() * A(0) <= A(m.z)) break; }
+  const b = boundsF(m.z);
+  m.x = b[0] + Math.random() * (b[1] - b[0]); m.y = b[2] + Math.random() * (b[3] - b[2]);
+  m.Vx = gauss() * SIG; m.Vy = gauss() * SIG; m.Vz = gauss() * SIG;
+}
+function spawnF(m, n, initial) {
+  // with thousands of molecules the O(n) overlap test per try gets expensive; the collision step sorts it out
+  const check = n <= 2000, tries = check ? 30 : 1;
+  for (let t = 0; t < tries; t++) {
+    if (initial) fillUniform(m); else inflow(m);
+    if (!check || !overlapsF(m, n)) break;
+  }
+  fresh(m); m.fl = 0; m.gen++;                   // gen: replay won't interpolate across a respawn
+}
+
+// Collisions through a uniform hash grid (cell = one molecule diameter, in collision space where z is
+// scaled by poz), so a step costs O(n) instead of O(n^2). Fast molecules are integrated in substeps of
+// at most 0.4 R so they can't tunnel through each other; capped at 64 substeps per tick.
+let gHead = new Int32Array(0), gNext = new Int32Array(0), gC = new Int32Array(0);
+const hash3 = (x, y, z, mask) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & mask;
+function pair(a, b, p) {
+  const dx = a.x - b.x, dy = a.y - b.y, dz = p * (a.z - b.z), d2 = dx * dx + dy * dy + dz * dz;
+  if (d2 > R * R || d2 === 0) return;
+  const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d;
+  const rel = (a.Vx - b.Vx) * nx + (a.Vy - b.Vy) * ny + (a.Vz - b.Vz) * nz;
+  if (rel >= 0) return;                          // already separating
+  collide(a, b, -rel);
+  vir -= rel * d;                                // sum of impulse . separation, for the pressure virial
+  a.Vx -= rel * nx; a.Vy -= rel * ny; a.Vz -= rel * nz;
+  b.Vx += rel * nx; b.Vy += rel * ny; b.Vz += rel * nz;
+}
+function collideAll(n, p) {
+  let size = 1024; while (size < n * 2) size <<= 1;
+  if (gHead.length !== size) gHead = new Int32Array(size);
+  if (gNext.length < n) { gNext = new Int32Array(n * 2); gC = new Int32Array(n * 6); }
+  gHead.fill(-1);
+  const mask = size - 1;
+  for (let i = 0; i < n; i++) {
+    const m = M[i], cx = Math.floor(m.x / R), cy = Math.floor(m.y / R), cz = Math.floor(p * m.z / R);
+    gC[i * 3] = cx; gC[i * 3 + 1] = cy; gC[i * 3 + 2] = cz;
+    const h = hash3(cx, cy, cz, mask);
+    gNext[i] = gHead[h]; gHead[h] = i;
+  }
+  for (let i = 0; i < n; i++) {
+    const cx = gC[i * 3], cy = gC[i * 3 + 1], cz = gC[i * 3 + 2];
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) for (let oz = -1; oz <= 1; oz++) {
+      const tx = cx + ox, ty = cy + oy, tz = cz + oz;
+      for (let j = gHead[hash3(tx, ty, tz, mask)]; j !== -1; j = gNext[j]) {
+        if (j <= i || gC[j * 3] !== tx || gC[j * 3 + 1] !== ty || gC[j * 3 + 2] !== tz) continue;
+        pair(M[i], M[j], p);
+      }
+    }
+  }
+}
+let lastSub = 1;
+function tickFixed() {
+  ensureM(brmol);
+  if (brm < brmol) { for (let i = brm; i < brmol; i++) spawnF(M[i], i, true); brm = brmol; }
+  const n = brmol, p = pozF();
+  let vmax = 0;
+  for (let i = 0; i < brm; i++) { const m = M[i]; fresh(m); vmax = Math.max(vmax, m.Vx * m.Vx + m.Vy * m.Vy + m.Vz * m.Vz); }
+  const sub = Math.max(1, Math.min(64, Math.ceil(Math.sqrt(vmax) * brzmol / (R * 0.4))));
+  const s = brzmol / sub;
+  lastSub = sub;
+  for (let k = 0; k < sub; k++) {
+    for (let i = 0; i < n; i++) { const m = M[i]; m.x += m.Vx * s; m.y += m.Vy * s; m.z += m.Vz * s / p; }
+    collideAll(n, p);
+    for (let i = 0; i < n; i++) if (outsideF(M[i].x, M[i].y, M[i].z)) spawnF(M[i], n);
+  }
+  povelicini();
+}
+// Measured, in SI: mean speed, T = m<v^2>/3k and P = (N m <v^2> + sum J.r / dt) / 3V, the kinetic pressure
+// plus the hard-sphere collision virial. Vsr / T / P are exponential averages over ~1 s and ~2 s (gas colour);
+// the D panel uses its own 200 ms window means (win).
+function statsFixed() {
+  const n = Math.min(brmol, brm), m = massKg(), u = unitM(), dt = dtfs * 1e-15, c = brzmol * u / dt;   // V -> m/s
+  let sv = 0, s2 = 0;
+  for (let b = 0; b < n; b++) { const q = M[b], v2 = q.Vx * q.Vx + q.Vy * q.Vy + q.Vz * q.Vz; sv += Math.sqrt(v2); s2 += v2; }
+  const v2 = s2 / n * c * c, Vol = volM3();
+  const vNow = sv / n * c, tNow = m * v2 / (3 * KB), pNow = (n * m * v2 / 3 + m * c * u * vir / (3 * dt)) / Vol;
+  vir = 0; simTime += dt;
+  win.v += vNow; win.T += tNow; win.P += pNow; win.n++;
+  const k1 = statsN < 20 ? 1 / (statsN + 1) : 1 / 20, k2 = statsN < 40 ? 1 / (statsN + 1) : 1 / 40;
+  Vsr += (vNow - Vsr) * k1; T += (tNow - T) * k1; P += (pNow - P) * k2; statsN++;
+}
+
+// ================================================================= screens (redrawn every frame)
+const MENU = ['          3Dsimul', '         Podesavanje', '         Simulacija', '            Kraj'];
+let state = 'menu';         // menu | desk | settings | sim | dos
+let n0 = 1;                 // selected menu item, 1..4
+let setW = 0;               // selected settings row, 0..OKROW
+let editing = null;         // { value } while the number editor is open
+let losUnos = false;        // "Los unos" (bad input) box waiting for a key
+let dosLines = [];
+
+function okvir() { rectangle(0, 0, 639, 329, LIGHTBLUE); box(0, 330, 639, 349, LIGHTGRAY); }
+function drawMenu() {
+  for (let i = 0; i < 4; i++) outtextxy(i * 160, 333, MENU[i], RED);
+  box((n0 - 1) * 160, 330, n0 * 160, 349, LIGHTBLUE);
+  outtextxy((n0 - 1) * 160, 333, MENU[n0 - 1], YELLOW);
+}
+const LINK = 'Simulirani prostor', LINK_X = 332 - (textW(LINK) >> 1), LINK_Y = 186;
+const onLink = (x, y) => x >= LINK_X - 8 && x <= LINK_X + textW(LINK) + 8 && y >= LINK_Y - 4 && y <= LINK_Y + 14;
+function drawDesk() {
+  box(175, 100, 490, 241, LIGHTGRAY);
+  rectangle(175, 100, 490, 241, LIGHTBLUE);
+  outtextxy(245, 125, 'Simulacija Braunovog kretanja', LIGHTBLUE);
+  outtextxy(225, 150, 'Program by Zoran Dimitrijevic, K R C', LIGHTBLUE);
+  box(392, 152, 392, 152, LIGHTBLUE); box(391, 153, 391, 153, LIGHTBLUE);   // the accent: Dimitrijevic -> c'
+  outtextxy(300, 170, '(c) 1991.', LIGHTBLUE);
+  outtextxy(LINK_X, LINK_Y, LINK, LIGHTBLUE);                    // link: opens the side view of the box
+  line(LINK_X, LINK_Y + 10, LINK_X + textW(LINK) - 2, LINK_Y + 10, LIGHTBLUE);
+  outtextxy(230, 202, '(c) 2026 Fixed by Claude and Zoran.', LIGHTBLUE);
+  box(315, 219, 335, 232, LIGHTBLUE);
+  outtextxy(320, 221, 'OK', YELLOW);
+}
+// "Simulirani prostor": the simulated space seen from outside, slowly swinging around. The frustum (far wall
+// xmax x ymax, near wall 640 x 350, depth zin, in the collision-space proportions), the eye point where its
+// sides meet, and every molecule at its current position. Any tap or key closes it.
+function drawSpace() {
+  box(1, 1, 638, 328, BLACK);
+  const p = pozF(), D = zin;                                    // collision-space depth of the box
+  const XAf = xmax / 2 - 320, YAf = ymax / 2 - 175;
+  const eyeZ = XAf > 0 ? zmax * (xmax / 2) / XAf * p : D * 1.2;  // where the side planes meet
+  const ez = Math.min(eyeZ, D * 3), cx = xmax / 2, cy = ymax / 2, cz = ez / 2;
+  const t = performance.now() / 1000;
+  const yaw = 0.95 + 0.45 * Math.sin(t * 0.35), pitch = 0.32;
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const rot = (x, y, z) => {                                    // y down, z towards the viewer of the sim
+    const X = x - cx, Y = y - cy, Z = z - cz;
+    const x1 = X * cyw - Z * syw, z1 = X * syw + Z * cyw;
+    return [x1, Y * cp - z1 * sp, Y * sp + z1 * cp];
+  };
+  // fit the bounding sphere (so the zoom stays put while it swings); VGA pixels are 1.37x taller than wide
+  const rad = Math.hypot(xmax / 2, ymax / 2, ez / 2), ASP = 640 / 480 * 350 / 640;
+  const k = 1.25 * Math.min(300 / rad, 118 / (rad * ASP)), ox = 330, oy = 180;
+  const P = (x, y, z) => { const q = rot(x, y, z); return [ox + q[0] * k, oy + q[1] * k * ASP, q[2]]; };
+  ctx.save(); ctx.beginPath(); ctx.rect(1, 1, 638, 328); ctx.clip();
+  const corners = z => { const b = boundsF(z / p); return [[b[0], b[2], z], [b[1], b[2], z], [b[1], b[3], z], [b[0], b[3], z]]; };
+  const far = corners(0).map(c => P(...c)), near = corners(D).map(c => P(...c));
+  const eye = P(cx, cy, Math.min(eyeZ, D * 3));
+  const seg = (a, b, c) => line(a[0], a[1], b[0], b[1], c);
+  ctx.save(); ctx.setLineDash([3, 3]);                           // sight lines from the eye
+  for (const c of near) seg(c, eye, LIGHTGRAY);
+  ctx.restore();
+  // molecules, far (from this view) first
+  const n = Math.min(brmol, brm), dots = [];
+  for (let i = 0; i < n; i++) { const m = M[i]; dots.push(P(m.x, m.y, m.z * p)); }
+  dots.sort((a, b) => a[2] - b[2]);
+  const r = Math.max(0.8, (R / 2) * k), hot = heat()[0];
+  for (const d of dots) {
+    ctx.fillStyle = hot > 0.5 ? '#ff5a3c' : '#5a6cff';
+    ctx.beginPath(); ctx.ellipse(d[0], d[1], r, r * ASP, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 4; i++) { seg(far[i], far[(i + 1) % 4], LIGHTBLUE); seg(near[i], near[(i + 1) % 4], YELLOW); seg(far[i], near[i], LIGHTBLUE); }
+  box(eye[0] - 1, eye[1] - 1, eye[0] + 1, eye[1] + 1, YELLOW);
+  outtextxy(eye[0] - 24, eye[1] - 3, "oko", YELLOW);
+  const nm = v => fmt(v * unitM() * 1e9, 1) + ' nm';
+  outtextxy(10, 8, 'SIMULIRANI PROSTOR', YELLOW);
+  outtextxy(10, 24, 'zadnji zid ' + xmax + ' x ' + ymax + '  (' + nm(xmax) + ' x ' + nm(ymax) + ')', LIGHTBLUE);
+  outtextxy(10, 38, 'prednji zid (ekran) 640 x 350  (' + nm(640) + ' x ' + nm(350) + ')', YELLOW);
+  outtextxy(10, 52, 'dubina ' + zin + '  (' + nm(zin) + ')   molekula: ' + n, LIGHTBLUE);
+  outtextxy(10, 312, 'Dodir ili taster: nazad', LIGHTGRAY);
+  ctx.restore();
+}
+
+function settingsValues() {
+  return [Math.round(Tset), Math.round(Pset), dtfs, xmax, ymax, zin, Mr, dpm, ' OK'].map(String);
+}
+const LABELS = ['Temperatura (K):', 'Pritisak (kPa):', 'Korak vremena (fs):', 'X-maksimum:', 'Y-maksimum:',
+                'Z-maksimum:', 'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Povratak u meni:'];
+const OKROW = LABELS.length - 1;
+const cellY = j => 99 + 20 * j;                 // top of a settings value cell
+let settingsBr = null;
+function drawSettings() {
+  box(100, 50, 305, 305, LIGHTGRAY);
+  rectangle(100, 50, 305, 305, LIGHTBLUE);
+  box(120, 60, 280, 80, YELLOW);
+  rectangle(120, 60, 280, 80, LIGHTBLUE);
+  outtextxy(165, 64, 'PODESAVANJE:', LIGHTBLUE);
+  for (let j = 0; j < LABELS.length; j++) outtextxy(110, 100 + 20 * j, LABELS[j], LIGHTBLUE);
+  for (let j = 0; j < LABELS.length; j++) outtextxy(265, 100 + 20 * j, settingsBr[j], LIGHTBLUE);
+  box(260, cellY(setW), 300, cellY(setW) + 15, LIGHTBLUE);
+  outtextxy(265, 100 + 20 * setW, settingsBr[setW], YELLOW);
+  outtextxy(110, 284, 'Broj molekula: ' + brmol, RED);
+  if (editing) {                                // the number editor opens over the selected value
+    const y = cellY(setW) - 1;
+    box(256, y, 302, y + 17, BLACK);
+    rectangle(256, y, 302, y + 17, LIGHTBLUE);
+    const n = editing.text.length;
+    ctx.fillStyle = PAL[LIGHTGRAY]; ctx.font = 'bold 13px ui-monospace, "Courier New", Menlo, Consolas, monospace';
+    ctx.textBaseline = 'alphabetic';
+    for (let i = 0; i < n; i++) ctx.fillText(editing.text[i], 260 + i * 8 + .5, y + 13);
+    line(260 + n * 8, y + 3, 260 + n * 8, y + 13, YELLOW);
+  }
+  if (losUnos) {
+    const y = cellY(setW) - 1;
+    box(236, y, 302, y + 17, BLACK);
+    rectangle(236, y, 302, y + 17, LIGHTBLUE);
+    outtextxy(242, y + 2, 'Los unos', YELLOW);
+  }
+}
+// ---------------------------------------------------------------- collisions: flash + sound
+// Every collision lights both molecules up (fl = 1, fading over ~0.3 s in the shader) and queues a click.
+// A molecule still glowing from the last 0.2 s does not re-trigger, so a pair stuck together doesn't buzz.
+const hits = [];
+function collide(a, b, strength) {
+  if (a.fl > 0.35 && b.fl > 0.35) return;
+  a.fl = 1; b.fl = 1;
+  hits.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, s: strength, a: a.id, b: b.id });
+}
+let soundOn = localStorage.getItem('krc.3dsimul.sound') !== 'off';
+let actx = null, master = null;
+function audio() {
+  if (!actx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    actx = new C();
+    const comp = actx.createDynamicsCompressor();
+    master = actx.createGain(); master.gain.value = 0.6;
+    master.connect(comp); comp.connect(actx.destination);
+    // iOS: play through the ringer/silent switch like a game, and unlock with a silent buffer in the gesture
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    const src = actx.createBufferSource(); src.buffer = actx.createBuffer(1, 1, 22050); src.connect(actx.destination); src.start(0);
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+// browsers only start audio from a user gesture: open the context on the first key or tap
+// (on phones a touch only counts as a gesture on release, so listen to the end events too)
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+  window.addEventListener(ev, () => { if (soundOn) audio(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (!actx) return;
+  if (document.hidden) actx.suspend(); else if (soundOn) actx.resume();
+});
+// A glassy "tick": a sine with a quick downward chirp plus an inharmonic overtone. Near collisions are
+// louder, lower and ring a little longer; far ones are quiet high clicks. Panned by screen position.
+function click(pan, near, strength, pitch = 1) {
+  const t = actx.currentTime + 0.005;
+  const f = (480 + 1500 * (1 - near)) * (0.92 + Math.random() * 0.16) * pitch;
+  const vol = (0.12 + 0.38 * near * near) * Math.min(1, 0.35 + strength / 1.6);
+  const len = 0.07 + 0.13 * near;
+  const out = actx.createGain(); out.gain.value = 1;
+  let node = out;
+  if (actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(p); node = p; }
+  node.connect(master);
+  for (const [mul, v, l] of [[1, vol, len], [2.76, vol * 0.35, len * 0.5]]) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * mul * 1.25, t);
+    o.frequency.exponentialRampToValueAtTime(f * mul, t + 0.03);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + l);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + l + 0.02);
+  }
+}
+function testClick() {                         // a sample click when sound is switched on, so you know it works
+  const go = () => click(0, 0.8, 1.2);
+  if (actx.state === 'running') go(); else actx.resume().then(go, () => {});
+}
+function playHits() {
+  if (!hits.length) return;
+  if (soundOn && actx && actx.state === 'running') {
+    hits.sort((p, q) => q.z - p.z);              // nearest (loudest) first, at most 4 per tick
+    for (let i = 0; i < hits.length && i < 4; i++) {
+      const h = hits[i], near = Math.max(0, Math.min(1, h.z / zmax));
+      click(h.x / xmax * 2 - 1, near, h.s);
+    }
+  }
+  hits.length = 0;
+}
+function setSound(on, init) {
+  soundOn = on;
+  if (!init) {
+    localStorage.setItem('krc.3dsimul.sound', on ? 'on' : 'off');
+    if (on) audio(); else if (actx) actx.suspend();
+  }
+  soundBtn.textContent = on ? '\u{1F50A}' : '\u{1F507}';
+  soundBtn.setAttribute('aria-label', on ? 'zvuk ukljucen' : 'zvuk iskljucen');
+}
+
+// ---------------------------------------------------------------- slow-motion collision replay (hourglass)
+// While on, every step's world is kept in a ring buffer (position + respawn generation of every molecule,
+// plus which molecules collided in that step). When a collision happens the simulation runs RB_AFTER more
+// steps at once into the buffer, then the view zooms in on the collision, plays the RB_BEFORE + RB_AFTER
+// steps around it slowly, showing every molecule in that piece of space (within RB_SLAB of the collision in
+// depth) and zooms back out. Every collision gets its replay: the ones in the same step or in the steps
+// already run ahead are replayed next, one after another, before the live simulation carries on.
+const RB_BEFORE = 8, RB_AFTER = 10, RB_RATE = 3.5;           // steps shown per second during replay (live: 20)
+const RB_ZOOM_S = 0.8, RB_SLAB = 6 * R;
+let replayOn = localStorage.getItem('krc.3dsimul.replay') === 'on';
+let ring = [], replay = null;
+function worldSnap() {
+  const n = Math.min(brmol, brm), ids = new Int32Array(n), pos = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const m = M[i]; ids[i] = m.id;
+    pos[i * 4] = m.x; pos[i * 4 + 1] = m.y; pos[i * 4 + 2] = m.z; pos[i * 4 + 3] = m.gen;
+  }
+  return { ids, pos, hits: [] };
+}
+function record(stepHits) {
+  const f = worldSnap();
+  for (const h of stepHits) f.hits.push(h);
+  ring.push(f);
+  if (ring.length > RB_BEFORE + 1) ring.shift();
+  return f;
+}
+// screen position (logical viewport px) and radius of a world point, same projection as drawSim
+function proj(x, y, z) {
+  const XAf = xmax / 2 - 320, YAf = ymax / 2 - 175;
+  const W = xmax - 2 * z * XAf / zmax, H = ymax - 2 * z * YAf / zmax;
+  return [(x - z * XAf / zmax) * 638 / W, (y - z * YAf / zmax) * 328 / H, (R / 2) * 638 / W];
+}
+function maybeReplay(stepHits) {
+  if (!replayOn || replay || !stepHits.length || ring.length < RB_BEFORE + 1) return;
+  const frames = ring.slice();
+  startReplay(frames, frames.length - 1, 0);     // the collision step is the last one recorded
+}
+// replay hit number hi of frames[at]; frames[at - RB_BEFORE ..] are the steps before it
+function startReplay(frames, at, hi) {
+  frames = frames.slice(at - RB_BEFORE); at = RB_BEFORE;
+  while (frames.length - 1 - at < RB_AFTER) {    // run ahead into the buffer
+    const h0 = hits.length; step();
+    frames.push(Object.assign(worldSnap(), { hits: hits.slice(h0) }));
+  }
+  hits.length = 0;                               // their clicks are played during the replay instead
+  for (let i = 0; i < brm; i++) fresh(M[i]);
+  const hit = frames[at].hits[hi];
+  const [cx, cy, cr] = proj(hit.x, hit.y, hit.z);
+  replay = { frames, at, hi, hit, cx, cy, zoom: Math.max(1.5, Math.min(24, 34 / cr)), clock: 0, played: -1 };
+}
+function endReplay() {
+  const r = replay;
+  replay = null; simAcc = 0;
+  // next collision: another one in the same step, else the first one in the steps already run ahead
+  let at = r.at, hi = r.hi + 1;
+  while (at < r.frames.length && hi >= r.frames[at].hits.length) { at++; hi = 0; }
+  if (replayOn && at < r.frames.length) { startReplay(r.frames, at, hi); return; }
+  ring = r.frames.slice(-(RB_BEFORE + 1));       // the live run continues from the last replayed step
+}
+function replayPhase() {                          // -> [k zoom 0..1, t replay time in steps]
+  const r = replay, last = r.frames.length - 1, play = last / RB_RATE;
+  const c = r.clock;
+  const ease = u => u * u * (3 - 2 * u);
+  if (c < RB_ZOOM_S) return [ease(c / RB_ZOOM_S), 0];
+  if (c < RB_ZOOM_S + play) return [1, (c - RB_ZOOM_S) * RB_RATE];
+  if (c < RB_ZOOM_S * 2 + play) return [ease(1 - (c - RB_ZOOM_S - play) / RB_ZOOM_S), last];
+  return null;
+}
+function advanceReplay(dt) {
+  replay.clock += dt / 1000;
+  const ph = replayPhase();
+  if (!ph) { endReplay(); return; }
+  // clicks for collisions in the shown piece of space, when the slow playback reaches their step
+  const fi = Math.floor(ph[1]);
+  while (replay.played < fi) {
+    replay.played++;
+    const f = replay.frames[replay.played];
+    if (!f || !soundOn || !actx || actx.state !== 'running') continue;
+    for (const h of f.hits) if (h === replay.hit || Math.abs(h.z - replay.hit.z) < RB_SLAB) click(0, 1, h.s, 0.55);
+  }
+}
+function drawReplay(kx, ky) {
+  const r = replay, ph = replayPhase() || [0, r.frames.length - 1];
+  const [k, t] = ph, last = r.frames.length - 1;
+  const i0 = Math.min(last, Math.floor(t)), i1 = Math.min(last, i0 + 1), a = t - i0;
+  const F0 = r.frames[i0], F1 = r.frames[i1];
+  const at1 = new Map(); for (let j = 0; j < F1.ids.length; j++) at1.set(F1.ids[j], j);
+  // flash: collisions in the last ~2 replayed steps
+  const flash = new Map();
+  for (let s = Math.max(0, i0 - 2); s <= i0; s++) for (const h of r.frames[s].hits) {
+    const v = Math.max(0, 1 - (t - s) / 2.5); for (const id of [h.a, h.b]) flash.set(id, Math.max(flash.get(id) || 0, v));
+  }
+  const S = 1 + (r.zoom - 1) * k;
+  const fx = r.cx + (319 - r.cx) * k, fy = r.cy + (164 - r.cy) * k;     // the collision glides to the centre
+  const list = [], p = pozF();
+  for (let j = 0; j < F0.ids.length; j++) {
+    const id = F0.ids[j];
+    let x = F0.pos[j * 4], y = F0.pos[j * 4 + 1], z = F0.pos[j * 4 + 2];
+    const j1 = at1.get(id);
+    if (j1 !== undefined && F1.pos[j1 * 4 + 3] === F0.pos[j * 4 + 3]) {
+      x += (F1.pos[j1 * 4] - x) * a; y += (F1.pos[j1 * 4 + 1] - y) * a; z += (F1.pos[j1 * 4 + 2] - z) * a;
+    }
+    const inSlab = Math.abs(p * (z - r.hit.z)) < RB_SLAB;
+    if (!inSlab && k > 0.15) continue;           // zoomed in: only the slice of space around the collision
+    const [px, py, pr_] = proj(x, y, z);
+    list.push([z, fx + (px - r.cx) * S, fy + (py - r.cy) * S, pr_ * S, flash.get(id) || 0]);
+  }
+  list.sort((u, v) => u[0] - v[0]);
+  if (balls.length < list.length * 5) balls = new Float32Array(list.length * 10);
+  ballCount = 0;
+  for (const [z, x, y, rr, fl] of list) {
+    if (x + rr < -20 || x - rr > 660 || y + rr < -20 || y - rr > 350) continue;
+    const o = ballCount++ * 5;
+    balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
+    balls[o + 3] = Math.max(0, Math.min(1, z / zmax)); balls[o + 4] = fl;
+  }
+  if (k > 0.5 && (performance.now() / 600 | 0) % 2 === 0) {
+    box(8, 8, 158, 24, LIGHTGRAY); rectangle(8, 8, 158, 24, LIGHTBLUE);   // top left: the icons are top right
+    outtextxy(20, 11, 'SUDAR  usporeno ' + Math.round(20 / RB_RATE) + 'x', RED);
+  }
+}
+function setReplay(on) {
+  replayOn = on;
+  localStorage.setItem('krc.3dsimul.replay', on ? 'on' : 'off');
+  replayBtn.classList.toggle('on', on);
+  replayBtn.title = on ? 'Usporeni snimak sudara: ukljucen (U)' : 'Usporeni snimak sudara: iskljucen (U)';
+  if (!on) { ring = []; replay = null; }
+}
+
+// ---------------------------------------------------------------- 3D balls: lit sphere impostors in WebGL
+// The 1991 program faked a sphere with three ellipses (body + two highlight discs up-right). Here every
+// molecule is a quad whose fragment shader reconstructs the sphere's normal per pixel and lights it
+// (key light from the upper right, where the old highlight sat, plus fill, rim and specular).
+// The WebGL canvas sits under the 2D screen canvas, which leaves the simulation viewport transparent.
+const glCanvas = document.getElementById('gl');
+let balls = new Float32Array(104 * 5);           // cx, cy, r (device px), nearness 0..1, flash 0..1; far to near
+let ballCount = 0;
+const GL = (() => {
+  const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: true });
+  if (!gl) return null;
+  const vs = `attribute vec2 a_corner; attribute vec3 a_ball; attribute vec2 a_fx; uniform vec2 u_res;
+    varying vec2 v_uv; varying float v_r; varying vec2 v_fx;
+    void main() {
+      float e = a_ball.z * (1.0 + 0.8 * a_fx.y) + 1.5;   // room for the AA edge and the collision halo
+      vec2 p = a_ball.xy + a_corner * e;
+      v_uv = a_corner * e / a_ball.z; v_r = a_ball.z; v_fx = a_fx;
+      gl_Position = vec4(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0, 0.0, 1.0);
+    }`;
+  const fs = `precision mediump float;
+    varying vec2 v_uv; varying float v_r; varying vec2 v_fx;
+    uniform vec2 u_heat;                         // x: hot (0..1, red), y: cold (0..1, icy blue)
+    void main() {
+      float d2 = dot(v_uv, v_uv), d = sqrt(d2);
+      float a = clamp((1.0 - d) * v_r + 0.5, 0.0, 1.0);
+      float fl = v_fx.y;
+      float halo = fl * fl * exp(-max(d - 1.0, 0.0) * 6.0) * (1.0 - a);
+      if (a <= 0.0 && halo < 0.004) discard;
+      vec3 n = vec3(v_uv.x, -v_uv.y, sqrt(max(0.0, 1.0 - d2)));
+      vec3 L = normalize(vec3(0.5, 0.6, 0.65));
+      vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+      float diff = max(dot(n, L), 0.0);
+      float wrap = max(dot(n, L) * 0.5 + 0.5, 0.0);
+      float spec = pow(max(dot(n, H), 0.0), 48.0);
+      float rim = pow(1.0 - n.z, 2.5);
+      vec3 base = mix(mix(vec3(0.20, 0.27, 0.95), vec3(0.08, 0.38, 1.0), u_heat.y), vec3(0.98, 0.20, 0.08), u_heat.x);
+      vec3 rimC = mix(mix(vec3(0.30, 0.55, 1.0), vec3(0.45, 0.85, 1.0), u_heat.y), vec3(1.0, 0.55, 0.22), u_heat.x);
+      vec3 c = base * (0.10 + 0.25 * wrap + 0.75 * diff)
+             + rimC * rim * 0.45 * (0.4 + 0.6 * max(-n.x - n.y, 0.0))
+             + vec3(0.95, 0.97, 1.0) * spec * 0.85;
+      c *= mix(0.18, 1.3, pow(v_fx.x, 0.85));    // depth: near balls bright, far ones fade into the dark
+      c = mix(c, mix(vec3(0.80, 0.93, 1.0), vec3(1.0, 0.92, 0.75), u_heat.x), fl * 0.7);   // collision flash
+      vec3 col = c * a + mix(vec3(0.45, 0.75, 1.0), vec3(1.0, 0.62, 0.30), u_heat.x) * halo * 0.9;
+      gl_FragColor = vec4(col, min(1.0, a + halo * 0.9));
+    }`;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o);
+    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const prog = gl.createProgram();
+  try { gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); }
+  catch (e) { console.warn('WebGL shader failed, using 2D balls', e); return null; }
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  const aCorner = gl.getAttribLocation(prog, 'a_corner'), aBall = gl.getAttribLocation(prog, 'a_ball');
+  const aFx = gl.getAttribLocation(prog, 'a_fx');
+  const uRes = gl.getUniformLocation(prog, 'u_res'), uHeat = gl.getUniformLocation(prog, 'u_heat');
+  const CORNERS = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+  let verts = new Float32Array(104 * 6 * 7);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, verts.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(aCorner); gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(aBall); gl.vertexAttribPointer(aBall, 3, gl.FLOAT, false, 28, 8);
+  gl.enableVertexAttribArray(aFx); gl.vertexAttribPointer(aFx, 2, gl.FLOAT, false, 28, 20);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // far first, painter's order
+  return {
+    draw(sim, vx, vy, vw, vh) {
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      if (!sim || !ballCount) return;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(vx, glCanvas.height - vy - vh, vw, vh);
+      if (verts.length < ballCount * 42) {
+        verts = new Float32Array(ballCount * 42 * 2);
+        gl.bufferData(gl.ARRAY_BUFFER, verts.byteLength, gl.DYNAMIC_DRAW);
+      }
+      let k = 0;
+      for (let i = 0; i < ballCount; i++)
+        for (let c = 0; c < 6; c++) {
+          verts[k++] = CORNERS[c * 2]; verts[k++] = CORNERS[c * 2 + 1];
+          for (let f = 0; f < 5; f++) verts[k++] = balls[i * 5 + f];
+        }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, verts.subarray(0, k));
+      gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+      const [hot, cold] = heat(); gl.uniform2f(uHeat, hot, cold);
+      gl.drawArrays(gl.TRIANGLES, 0, ballCount * 6);
+    }
+  };
+})();
+// Gas colour from the measured temperature (so it lags a sudden change like the gas does): the usual blue
+// around room temperature, icier below ~250 K, turning red between ~450 K and ~1400 K (mostly red by 1000 K).
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+function heat() {
+  const t = Math.log10(Math.max(1, statsN ? T : Tset));
+  return [smooth(Math.log10(450), Math.log10(1400), t), smooth(Math.log10(250), Math.log10(60), t)];
+}
+const mixRGB = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+// Without WebGL: the same lighting approximated with a radial gradient on the 2D canvas.
+function drawBalls2D(kx) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const hot = heat()[0], c1 = mixRGB([90, 108, 255], [255, 110, 70], hot), c2 = mixRGB([34, 48, 200], [220, 40, 20], hot),
+        c3 = mixRGB([26, 58, 160], [150, 30, 20], hot);
+  for (let i = 0; i < ballCount; i++) {
+    const x = balls[i * 5], y = balls[i * 5 + 1], r = balls[i * 5 + 2], fl = balls[i * 5 + 4];
+    ctx.globalAlpha = 0.25 + 0.75 * balls[i * 5 + 3];
+    const g = ctx.createRadialGradient(x + r * .35, y - r * .4, r * .05, x, y, r);
+    g.addColorStop(0, '#e8eeff'); g.addColorStop(.18, c1); g.addColorStop(.75, c2); g.addColorStop(1, c3);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, Math.max(r, .6), 0, Math.PI * 2); ctx.fill();
+    if (fl > 0) { ctx.globalAlpha = fl * 0.7; ctx.fillStyle = '#cce6ff'; ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawSim(alpha) {
+  ctx.save();
+  ctx.translate(1, 1);                          // setviewport(1,1,638,328,1)
+  ctx.beginPath(); ctx.rect(0, 0, 638, 328); ctx.clip();
+  if (GL) ctx.clearRect(0, 0, 638, 328); else box(0, 0, 638, 329, BLACK);
+  const kx = canvas.width / SW, ky = canvas.height / SH;
+  if (replay) {
+    drawReplay(kx, ky);
+    if (!GL) drawBalls2D(kx);
+    if (pr === 1) drawDijagram();
+    ctx.restore();
+    return;
+  }
+  ballCount = 0;
+  if (balls.length < brmol * 5) balls = new Float32Array(brmol * 10);
+  const XAf = xmax / 2 - 320, YAf = ymax / 2 - 175;
+  const sx = 638, sy = 328;                     // the whole box (1991 scaled y by 640 and lost the bottom half)
+  for (let i = 0; i < brmol && i < brm; i++) {
+    const m = M[i];
+    const mx = m.px + (m.x - m.px) * alpha, my = m.py + (m.y - m.py) * alpha, mz = m.pz + (m.z - m.pz) * alpha;
+    const x = (mx - mz * XAf / zmax) * sx / (xmax - 2 * mz * XAf / zmax);
+    const y = (my - mz * YAf / zmax) * sy / (ymax - 2 * mz * YAf / zmax);
+    // true perspective: radius R/2 at this depth, in the same scale as x (1991 used z/50, which drew the
+    // middle of the box ~2.7x too big and made the front look crowded)
+    const z = (R / 2) * sx / (xmax - 2 * mz * XAf / zmax);
+    if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue;
+    const o = ballCount * 5;
+    balls[o] = (x + 1.5) * kx;                   // viewport offset + pixel centre, in device pixels
+    balls[o + 1] = (y + 1.5) * ky;
+    balls[o + 2] = z * kx;                       // round on screen: the old ry = rx*15/20 undid VGA's tall pixels
+    balls[o + 3] = Math.max(0, Math.min(1, mz / zmax));
+    balls[o + 4] = m.fl;
+    ballCount++;
+  }
+  if (!GL) drawBalls2D(kx);
+  if (pr === 1) drawDijagram();
+  if (paused && (performance.now() / 500 | 0) % 2 === 0) {
+    box(287, 8, 351, 24, LIGHTGRAY); rectangle(287, 8, 351, 24, LIGHTBLUE); outtextxy(301, 11, 'PAUZA', RED);
+  }
+  ctx.restore();
+}
+const fmt = (v, d) => (isFinite(v) ? v.toFixed(d) : '-');
+function fmtTime(t) {                           // seconds -> fs / ps / ns
+  if (t < 1e-12) return fmt(t * 1e15, 0) + ' fs';
+  if (t < 1e-9) return fmt(t * 1e12, 2) + ' ps';
+  return fmt(t * 1e9, 3) + ' ns';
+}
+function drawDijagram() {                       // D: measured mean speed, temperature, pressure, real time
+  const now = performance.now();
+  if (!shown || now - shown.at >= 200) {
+    if (win.n) shown = { at: now, v: win.v / win.n, T: win.T / win.n, P: win.P / win.n, t: simTime };
+    else if (!shown) shown = { at: now, v: Vsr, T, P, t: simTime };
+    else shown.at = now;                        // paused: nothing new, keep the last mean
+    win = { v: 0, T: 0, P: 0, n: 0 };
+  }
+  drawDijagramValues(shown.v, shown.T, shown.P, shown.t);
+}
+function drawDijagramValues(Vsr, T, P, simTime) {   // (shadows the live globals on purpose)
+  box(10, 230, 220, 324, LIGHTGRAY);
+  outtextxy(18, 234, 'v=' + fmt(Vsr, 0) + ' m/s', RED);
+  outtextxy(120, 234, 'T=' + fmt(T, 1) + ' K', RED);
+  outtextxy(18, 250, 'P=' + (P < 1e7 ? fmt(P / 1e3, 1) + ' kPa' : fmt(P / 1e6, 1) + ' MPa'), RED);
+  outtextxy(120, 250, 't=' + fmtTime(simTime), RED);
+  // bars: measured / expected; the line across them is the expected value (Maxwell mean speed, set T, set P)
+  const vRef = Math.sqrt(8 * KB * Tset / (Math.PI * massKg()));
+  const bar = (x, val, ref, c, label) => {
+    const h = isFinite(val / ref) ? Math.max(0, Math.min(52, 32 * val / ref)) : 0;
+    box(x, 320 - trunc(h), x + 20, 320, c);
+    line(x - 3, 288, x + 23, 288, BLACK);
+    outtextxy(x + 26, 305, label, RED);
+  };
+  bar(34, Vsr, vRef, BLUE, 'v');
+  bar(100, T, Tset, RED, 'T');
+  bar(165, P, Pset * 1e3, LIGHTBLUE, 'P');
+  if (barDrag && barDrag.moved) {               // the value being set, over its bar
+    const x = BARS[barDrag.k].x;
+    const t = barDrag.k === 0 ? fmt(vRef, 0) + ' m/s' : barDrag.k === 1 ? fmt(Tset, 0) + ' K'
+            : Pset < 1e4 ? fmt(Pset, 0) + ' kPa' : fmt(Pset / 1e3, 1) + ' MPa';
+    box(x - 14, 261, x + 56, 276, BLACK);
+    outtextxy(x - 10, 263, t, YELLOW);
+  }
+}
+// Drag a bar up / down (mouse or finger) to change the gas live; each 60 px doubles or halves the value.
+// T: heating / cooling at constant N and volume, so P follows T. v: the same through T (v ~ sqrt T).
+// P: compressing / expanding at constant T, so molecules are added (uniformly) or removed (at random).
+const BARS = [{ x: 34, x0: 20, x1: 86 }, { x: 100, x0: 87, x1: 151 }, { x: 165, x0: 152, x1: 219 }];
+let barDrag = null, suppressClick = false;
+function barAt(x, y) {
+  if (state !== 'sim' || pr !== 1 || y < 262 || y > 326) return -1;
+  return BARS.findIndex(b => x >= b.x0 && x <= b.x1);
+}
+function setTemp(Tn) {
+  Tn = Math.max(1, Math.min(99999, Tn));
+  Pset *= Tn / Tset; Tset = Tn; derive();
+}
+function setPressure(Pn) {
+  const per = volM3() / (KB * Tset) * 1e3;      // molecules per kPa
+  Pset = Math.max(2, Math.min(99999, Pn * per)) / per;
+  derive(); matchCount();
+}
+function matchCount() {                          // brm -> brmol now, so even a paused frame shows it
+  ensureM(brmol);
+  if (brm > brmol) {
+    for (let k = 0; k < brm - brmol; k++) {      // random molecules leave (M is sorted by depth)
+      const last = brm - 1 - k, j = random(last + 1), t = M[j]; M[j] = M[last]; M[last] = t;
+    }
+    brm = brmol; povelicini();
+  } else if (brm < brmol) {
+    for (let i = brm; i < brmol; i++) spawnF(M[i], i, true);
+    brm = brmol; povelicini();
+  }
+}
+function drawDos() {
+  box(0, 0, 639, 349, BLACK);
+  dosLines.forEach((s, i) => biosText(0, i, s, LIGHTGRAY));
+  const last = dosLines.length - 1;
+  if ((performance.now() / 250 | 0) % 2) box(dosLines[last].length * 8, last * 14 + 11, dosLines[last].length * 8 + 7, last * 14 + 12, LIGHTGRAY);
+}
+
+function render(alpha) {
+  const kx = canvas.width / SW, ky = canvas.height / SH;
+  ctx.setTransform(kx, 0, 0, ky, 0, 0);
+  if (state === 'dos') { drawDos(); return; }
+  box(0, 0, 639, 349, BLACK);
+  okvir();
+  drawMenu();
+  if (overSim && state !== 'sim') drawSim(alpha);   // dialog opened from the simulation: the paused world stays behind it
+  if (state === 'space') drawSpace();
+  else if (state === 'desk') drawDesk();
+  else if (state === 'settings') drawSettings();
+  else if (state === 'sim') drawSim(alpha);
+  if (GL) GL.draw(state === 'sim' || overSim, Math.round(kx), Math.round(ky), Math.round(638 * kx), Math.round(328 * ky));
+}
+
+// ================================================================= control flow (main(), menu1(), podesavanje())
+function restart() {        // re-running 3DSIMUL.EXE: globals back to their initializers
+  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; brm = 0; xmax = 6400; ymax = 3480; zin = 2500; Mr = 2; pr = 1;
+  derive(); resetStats();
+  boot();
+}
+// Start-up: the simulation runs one step, pauses, and the 3Dsimul (about) box opens over it.
+// Closing the box leaves the paused gas; tap, Space or Simulacija starts it.
+function boot() {
+  startSim();
+  openFromSim(1);
+}
+// 3Dsimul / Podesavanje opened from the running simulation: it pauses and stays behind the dialog.
+// Closing the dialog returns to the paused simulation; changed settings start a new one (still paused).
+let overSim = false, settingsBefore = null;
+const settingsNow = () => [Tset, Pset, dtfs, xmax, ymax, zin, Mr, dpm].join();
+function openFromSim(k) {
+  setPaused(true); overSim = true; n0 = k;
+  if (k === 1) state = 'desk';
+  else { settingsBefore = settingsNow(); settingsBr = settingsValues(); setW = 0; state = 'settings'; }
+}
+function closeDialog() {
+  if (!overSim) { state = 'menu'; return; }
+  overSim = false; state = 'sim'; n0 = 3;
+  if (settingsBefore !== null && settingsBefore !== settingsNow()) {
+    resetSim();
+    toast('Nova podesavanja: simulacija pocinje iz pocetka');
+  }
+  settingsBefore = null;
+}
+// a fresh gas in the same box: new uniform fill, stats and replay buffer cleared (pause state is kept)
+function resetSim() {
+  brm = 0; resetStats(); replay = null; ring = []; hits.length = 0; simAcc = 0;
+  for (let i = 0; i < M.length; i++) M[i].fl = 0;
+  step();                                          // fill the box now, so even a paused frame shows it
+}
+function activate() {
+  if (n0 === 1) state = 'desk';
+  else if (n0 === 2) { settingsBefore = null; settingsBr = settingsValues(); setW = 0; state = 'settings'; }
+  else if (n0 === 3) startSim();
+  else if (n0 === 4) quit();
+}
+function quit() {
+  if (window.AndroidApp && typeof window.AndroidApp.quit === 'function') { window.AndroidApp.quit(); return; }
+  state = 'dos';
+  dosLines = ['C:\\PETNICA>'];
+  toast('Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL');
+}
+let simAcc = 0, hinted = false;
+function startSim() {
+  state = 'sim';
+  simAcc = 0;
+  step();
+  if (!hinted) { hinted = true; toast('Dodir, razmak ili Simulacija: pauza · D: parametri gasa · Esc: nazad u meni'); }
+}
+// Space: pause / continue. The state is frozen as it is (positions, flashes, interpolation), nothing resets.
+let paused = false;
+function setPaused(on) {
+  paused = on;
+  pauseBtn.innerHTML = on ? '&#9654;' : '&#10074;&#10074;';
+  pauseBtn.title = on ? 'Nastavi (razmak)' : 'Pauza (razmak)';
+}
+function endSim() { overSim = false; settingsBefore = null; state = 'menu'; n0 = 1; setPaused(false); replay = null; ring = []; }   // grafika() again; menu starts at the first item
+function step() {
+  tickFixed();
+  statsFixed();                                  // always measured, so the D panel is current when shown
+}
+
+// T (K), P (kPa), step (fs), box, Mr, diameter (pm); the resulting N must also be 2..99999
+const RANGES = [[1, 99999], [1, 99999], [1, 99999], [641, 32500], [351, 32500], [200, 32500], [1, 10000], [10, 5000]];
+const SETTERS = [v => { Tset = v; }, v => { Pset = v; }, v => { dtfs = v; }, v => { xmax = v; }, v => { ymax = v; },
+                 v => { zin = v; }, v => { Mr = v; }, v => { dpm = v; }];
+function openEditor() {
+  editing = { text: '' };
+  edit.value = '';
+  placeEdit();
+  edit.focus({ preventScroll: true });
+}
+function closeEditor(commit) {
+  if (!editing) return;
+  const text = editing.text;
+  editing = null;
+  if (document.activeElement === edit) edit.blur();
+  if (!commit) return;                          // Esc: editor returned -1, nothing happens
+  let a = 0;
+  for (const ch of text) { a = a * 10 + (ch.charCodeAt(0) - 48); }
+  const [lo, hi] = RANGES[setW];
+  if (a > hi || a < lo) { losUnos = true; return; }
+  const old = settingsValues()[setW];
+  SETTERS[setW](a);
+  const n = nFor();
+  if (n < 1.5 || n > 99999) { SETTERS[setW](Number(old)); losUnos = true; return; }   // too few / too many molecules
+  settingsBr[setW] = String(a);
+  derive();
+}
+function settingsKey(key) {
+  if (losUnos) { losUnos = false; return; }
+  if (key === 'ArrowDown' && setW < OKROW) setW++;
+  else if (key === 'ArrowUp' && setW > 0) setW--;
+  else if (key === 'Enter' && setW < OKROW) openEditor();
+  else if ((key === 'Enter' && setW === OKROW) || key === 'Escape') closeDialog();
+}
+
+function press(key) {
+  if (key === 'D') key = 'd';
+  if (state === 'dos') { restart(); return; }
+  if (state === 'menu') {
+    if (key === 'Escape' && (document.fullscreenElement || document.webkitFullscreenElement)) toggleFullscreen();
+    else if (key === 'ArrowLeft' && n0 > 1) n0--;
+    else if (key === 'ArrowRight' && n0 < 4) n0++;
+    else if (key === 'Enter') activate();
+  } else if (state === 'space') {
+    state = 'desk';
+  } else if (state === 'desk') {
+    if (key === 'Enter' || key === 'Escape') closeDialog();
+  } else if (state === 'settings') {
+    if (editing) {
+      if (key === 'Enter') closeEditor(true);
+      else if (key === 'Escape') closeEditor(false);
+    } else settingsKey(key);
+  } else if (state === 'sim') {
+    if (key === 'd') pr = -pr;
+    else if (key === ' ') setPaused(!paused);
+    else if (key === 'Escape') endSim();
+  }
+}
+// Android back button (MainActivity asks the page first): true if the page used it.
+window.brownBack = function () {
+  if (state === 'menu' || state === 'dos') return false;
+  if (state === 'desk') press('Enter');
+  else press('Escape');
+  return true;
+};
+
+// ---------------------------------------------------------------- input
+const KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Enter: 1, Escape: 1, d: 1, D: 1, ' ': 1 };
+// F: full screen on/off (browser; the Android app is already full screen)
+function toggleFullscreen() {
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+}
+window.addEventListener('keydown', e => {
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'f' || e.key === 'F') && state !== 'dos') {
+    e.stopImmediatePropagation(); e.preventDefault(); toggleFullscreen();
+  }
+}, { capture: true });
+// Esc keeps its original job (stop the simulation). Browsers normally also leave full screen on Esc; where
+// the Keyboard Lock API exists (Chrome, Edge) we claim Esc while in full screen so it only stops the
+// simulation, and F or the button leaves full screen (holding Esc still exits, as the browser shows).
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+});
+window.addEventListener('keydown', e => {           // Z (zvuk): sound on/off, anywhere but the number editor
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'z' || e.key === 'Z') && state !== 'dos') { e.stopImmediatePropagation(); setSound(!soundOn); if (soundOn) testClick(); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'u' || e.key === 'U') && state === 'sim') { e.stopImmediatePropagation(); setReplay(!replayOn); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R') && state === 'sim') { e.stopImmediatePropagation(); resetSim(); }
+}, { capture: true });
+window.addEventListener('keydown', e => {
+  if (e.target === edit) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state === 'dos' || KEYS[e.key]) { e.preventDefault(); press(e.key); }
+});
+edit.addEventListener('input', () => {
+  if (!editing) return;
+  const v = edit.value.replace(/[^0-9]/g, '').slice(0, 5);
+  edit.value = v; editing.text = v;
+  placeEdit();
+});
+edit.addEventListener('keydown', e => {
+  if (!editing) return;
+  if (e.key === 'Enter') { e.preventDefault(); closeEditor(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeEditor(false); }
+});
+edit.addEventListener('blur', () => { if (editing) closeEditor(false); });
+
+function toScreen(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * SW, (e.clientY - r.top) / r.height * SH];
+}
+canvas.addEventListener('pointerdown', e => {
+  suppressClick = false;
+  const [x, y] = toScreen(e), k = barAt(x, y);
+  if (k < 0) return;
+  barDrag = { k, y0: y, T0: Tset, P0: Pset, moved: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!barDrag) return;
+  const dy = barDrag.y0 - toScreen(e)[1];
+  if (Math.abs(dy) > 3) barDrag.moved = true;
+  if (!barDrag.moved) return;
+  const f = Math.pow(2, dy / 60);
+  if (barDrag.k === 0) setTemp(barDrag.T0 * f * f);
+  else if (barDrag.k === 1) setTemp(barDrag.T0 * f);
+  else setPressure(barDrag.P0 * f);
+});
+const endDrag = () => { if (barDrag && barDrag.moved) suppressClick = true; barDrag = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', () => { barDrag = null; });
+canvas.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; return; }   // the end of a bar drag is not a tap
+  const [x, y] = toScreen(e);
+  if (state === 'dos') { restart(); return; }
+  if (state === 'menu') {
+    if (y >= 300) { n0 = Math.min(4, Math.max(1, Math.floor(x / 160) + 1)); activate(); }
+  } else if (state === 'space') {
+    state = 'desk';                                 // tap anywhere: back to the 3Dsimul box
+  } else if (state === 'desk') {
+    if (onLink(x, y)) state = 'space'; else closeDialog();
+  } else if (state === 'settings') {
+    // any of the bottom menu buttons works like OK: close Podesavanje (a number not yet confirmed is dropped)
+    if (y >= 328) { closeEditor(false); losUnos = false; closeDialog(); return; }
+    if (losUnos) { losUnos = false; return; }
+    if (editing) {
+      if (x >= 250 && x <= 305 && y >= cellY(setW) - 4 && y <= cellY(setW) + 20) edit.focus({ preventScroll: true });
+      else closeEditor(false);
+      return;
+    }
+    if (x < 95 || x > 310) return;
+    const row = Math.floor((y - 95) / 20);
+    if (row < 0 || row > OKROW) return;
+    setW = row;
+    settingsKey('Enter');
+  } else if (state === 'sim') {
+    if (y >= 328) {                     // bottom bar: 3Dsimul / Podesavanje over the paused sim, Simulacija = pause / continue
+      const k = Math.min(4, Math.max(1, Math.floor(x / 160) + 1));
+      if (k === 3) setPaused(!paused); else if (k === 4) quit(); else openFromSim(k);
+    }
+    else if (pr === 1 && x >= 11 && x <= 221 && y >= 231 && y <= 325) pr = -1;   // tap on the D panel hides it
+    else setPaused(!paused);                                                        // anywhere else: pause / continue
+  }
+});
+for (const b of hud.querySelectorAll('[data-key]')) {
+  b.addEventListener('click', e => { e.stopPropagation(); press(b.dataset.key); });
+  b.addEventListener('mousedown', e => e.preventDefault());   // buttons never take focus (keeps the editor open, no double Enter)
+}
+soundBtn.addEventListener('mousedown', e => e.preventDefault());
+pauseBtn.addEventListener('mousedown', e => e.preventDefault());
+gaugeBtn.addEventListener('mousedown', e => e.preventDefault());
+resetBtn.addEventListener('mousedown', e => e.preventDefault());
+resetBtn.addEventListener('click', e => { e.stopPropagation(); if (state === 'sim') resetSim(); });
+replayBtn.addEventListener('mousedown', e => e.preventDefault());
+replayBtn.addEventListener('click', e => { e.stopPropagation(); setReplay(!replayOn); });
+setReplay(replayOn);
+gaugeBtn.addEventListener('click', e => { e.stopPropagation(); if (state === 'sim') pr = -pr; });
+pauseBtn.addEventListener('click', e => { e.stopPropagation(); if (state === 'sim') setPaused(!paused); });
+const fullBtn = document.getElementById('full');
+if (window.AndroidApp || !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) fullBtn.remove();
+else {
+  fullBtn.addEventListener('mousedown', e => e.preventDefault());
+  fullBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+}
+soundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn); if (soundOn) testClick(); toast(soundOn ? 'Zvuk sudara: ukljucen (Z)' : 'Zvuk sudara: iskljucen (Z)'); });
+setSound(soundOn, true);
+let toastT = 0;
+function toast(s) {
+  toastEl.textContent = s; toastEl.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
+}
+
+// ---------------------------------------------------------------- layout: the 4:3 screen, as large as fits
+function layout() {
+  const vw = app.clientWidth, vh = app.clientHeight;
+  const cs = getComputedStyle(app);
+  const iw = vw - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ih = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let w = Math.min(iw, ih * 4 / 3);
+  w = Math.max(160, Math.floor(w));
+  const h = Math.floor(w * 3 / 4);
+  wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  glCanvas.width = canvas.width; glCanvas.height = canvas.height;
+  placeEdit();
+}
+function placeEdit() {
+  const w = wrap.clientWidth / SW, h = wrap.clientHeight / SH;
+  edit.style.left = (256 * w) + 'px'; edit.style.top = ((cellY(setW) - 1) * h) + 'px';
+  edit.style.width = (46 * w) + 'px'; edit.style.height = (17 * h) + 'px';
+}
+window.addEventListener('resize', layout);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
+layout();
+
+// ---------------------------------------------------------------- loop: 20 Hz simulation, interpolated drawing
+const TICK = 1000 / 20;
+// speed readout in the scene's corner: molecules, physics time per step (budget 50 ms), substeps, fps
+const perf = { ms: 0, steps: 0, frames: 0, t: 0 };
+function showPerf(now) {
+  perf.frames++;
+  if (now - perf.t < 500) return;
+  const ms = perf.steps ? perf.ms / perf.steps : 0, fps = perf.frames * 1000 / (now - perf.t);
+  perfEl.textContent = state === 'sim'
+    ? `${brmol} molekula  ${ms.toFixed(1)} ms/korak` + (lastSub > 1 ? ` x${lastSub}` : '') + `\n${fps.toFixed(0)} fps`
+    : '';
+  perf.ms = perf.steps = perf.frames = 0; perf.t = now;
+}
+let last = performance.now();
+function frame(now) {
+  let dt = now - last; last = now;
+  if (dt > 250) dt = TICK;                       // tab was hidden: don't fast-forward
+  if (state === 'sim' && !paused && replay) advanceReplay(dt);
+  else if (state === 'sim' && !paused) {
+    simAcc += dt;
+    let n = 0;
+    while (simAcc >= TICK && n++ < 4 && state === 'sim' && !replay) {
+      const t0 = performance.now(), h0 = hits.length; step(); perf.ms += performance.now() - t0; perf.steps++; simAcc -= TICK;
+      if (replayOn) { const sh = hits.slice(h0); record(sh); maybeReplay(sh); }
+    }
+    if (simAcc > TICK) simAcc = TICK;
+    playHits();
+    const fade = dt / 320;
+    for (let i = 0; i < M.length; i++) if (M[i].fl > 0) M[i].fl = Math.max(0, M[i].fl - fade);
+  }
+  render(state === 'sim' ? Math.min(1, simAcc / TICK) : 1);
+  if (pauseBtn.hidden !== (state !== 'sim')) pauseBtn.hidden = replayBtn.hidden = resetBtn.hidden = state !== 'sim';
+  const gHide = state !== 'sim' || pr === 1;
+  if (gaugeBtn.hidden !== gHide) gaugeBtn.hidden = gHide;
+  showPerf(now);
+  requestAnimationFrame(frame);
+}
+boot();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
