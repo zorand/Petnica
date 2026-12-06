@@ -3,7 +3,7 @@
 Two files:
 
 - `petnica1991.html`: the straight port, kept as it was first done (flat VGA ellipses, everything below).
-- `index.html`: the version being modernised, and the one the Android app ships. So far: only the fixed
+- [3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html): the version being modernised, and the one the Android app ships. So far: only the fixed
   physics (the 1991 mode and its toggle are gone; see `petnica1991.html` for those); molecules are lit
   3D spheres rendered with WebGL (per-pixel sphere impostors; a 2D gradient fallback without WebGL), drawn
   under the 2D canvas that still renders the VGA menus and the parameter panel.
