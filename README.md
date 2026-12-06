@@ -57,7 +57,7 @@ on a high-DPI canvas.
 
 ## Touch
 
-- `index.html`: no keypad. Tap a menu item to open it, tap a settings row to edit it (any bottom menu button
+- `3dsimul.html`: no keypad. Tap a menu item to open it, tap a settings row to edit it (any bottom menu button
   closes Podesavanje like OK; the phone's number
   keyboard opens), tap the about box to close it. In the simulation, tap the D panel to hide it, tap anywhere
   else in the scene to pause / continue (the D key or the gauge button in the bottom left corner, shown only while the panel is hidden, brings it back). In the menu bar,
@@ -83,10 +83,3 @@ on a high-DPI canvas.
   molecules are integrated in substeps (≤ 0.4 R each, at most 64) so they don't tunnel. The corner readout
   shows molecules, physics ms per 50 ms step, substeps and fps.
 - `petnica1991.html` still has the on-screen keypad (Esc, arrows, D, Enter) beside or under the screen.
-
-## Android
-
-`android/` is a WebView app (`com.krcgames.braun`, label "3D simul") built from the same template as
-Cerska bitka: Gradle copies `../index.html` into the APK, served by `WebViewAssetLoader`, full screen, no
-permissions. Back acts as Esc inside the program and closes the app from the menu; "Kraj" closes the app.
-Open `3dsimul/android/` in Android Studio and Run.
