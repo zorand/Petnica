@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>3D simulacija Braunovog kretanja</title>
+<!--
+  3DSIMUL: 3D simulacija Braunovog kretanja (3D simulation of Brownian motion).
+  Original: Turbo C + BGI, VGA 640x350x16, IS Petnica, July 1991, by Zoran Dimitrijevic (KRC).
+  Source: https://github.com/zorand/Petnica (3dsimul.c). This is a single-file HTML/JS port, 2026.
+
+  Two physics modes (toggle on the keypad, remembered):
+   - "1991": a line-by-line port of 3dsimul.c, quirks included: the ABS() macro expansions in menjajbrz(),
+     the integer divisions, stale velocities reused in rnd(), the y projection scaled by 640 instead of 350,
+     the running Vsr/Ek sums in dijagram(), 16-bit wraparound in the number editor, and the
+     "Divide error" crash when Z-maksimum < 2500 or X-maksimum = 641. Only change: pow() of a negative
+     number gives 0 instead of a DOS math error.
+   - "ispravljena" (fixed): the same scene with correct physics: elastic collisions of equal spheres,
+     molecules entering through every face of the frustum with a Maxwell distribution of speeds,
+     the whole box projected on screen, and proper Vsr / Ek / T = 2<Ek>/3k.
+  The simulation steps at 20 Hz (roughly a 1991 386 with FPU); drawing interpolates at the display rate.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { color: #a8a8a8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+         -webkit-touch-callout: none; overscroll-behavior: none; }
+  #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px;
+         padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+                  max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); box-sizing: border-box; }
+  #app.portrait { flex-direction: column; }
+  #wrap { position: relative; flex: none; }
+  #screen { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer;
+            box-shadow: 0 0 0 1px #0a0a1a, 0 0 48px rgba(84, 84, 252, .18); }
+  #edit { position: absolute; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; color: transparent;
+          background: transparent; caret-color: transparent; outline: none; pointer-events: none; }
+  #toast { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); max-width: 92%;
+           padding: 6px 12px; border-radius: 6px; background: rgba(0, 0, 0, .78); color: #fcfc54;
+           font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; text-align: center; pointer-events: none;
+           opacity: 0; transition: opacity .4s; }
+  #toast.on { opacity: 1; }
+  #pad { flex: none; display: grid; grid-template-columns: repeat(3, var(--k)); gap: 8px; --k: 58px; }
+  .k { height: var(--k); border-radius: 10px; border: 1px solid #3a3a5a; background: linear-gradient(#202036, #14142a);
+       color: #c8c8e8; font: 600 17px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center;
+       touch-action: manipulation; cursor: pointer; padding: 0; }
+  .k:active, .k.down { background: #5454fc; color: #fcfc54; border-color: #5454fc; }
+  .k.wide { grid-column: span 3; }
+  .k small { font-weight: 400; font-size: 12px; opacity: .75; margin-left: 6px; }
+  #phys { font-size: 14px; }
+  #phys b { color: #fcfc54; margin-left: 6px; }
+  @media (hover: hover) and (pointer: fine) {
+    #pad { --k: 40px; gap: 6px; }
+    .k { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="wrap">
+    <canvas id="screen" aria-label="3D simulacija Braunovog kretanja"></canvas>
+    <input id="edit" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" maxlength="5" aria-label="broj">
+    <div id="toast"></div>
+  </div>
+  <div id="pad">
+    <button tabindex="-1" class="k" data-key="Escape">Esc</button>
+    <button tabindex="-1" class="k" data-key="ArrowUp" aria-label="gore">&#9650;</button>
+    <button tabindex="-1" class="k" data-key="d" aria-label="parametri gasa">D</button>
+    <button tabindex="-1" class="k" data-key="ArrowLeft" aria-label="levo">&#9664;</button>
+    <button tabindex="-1" class="k" data-key="ArrowDown" aria-label="dole">&#9660;</button>
+    <button tabindex="-1" class="k" data-key="ArrowRight" aria-label="desno">&#9654;</button>
+    <button tabindex="-1" class="k wide" data-key="Enter">Enter <small>&#8629;</small></button>
+    <button tabindex="-1" class="k wide" id="phys">Fizika<b>1991</b></button>
+  </div>
+</div>
+<script>
+'use strict';
+
+// ---------------------------------------------------------------- VGA screen: 640x350, 16 colors, shown at 4:3
+const SW = 640, SH = 350;
+const PAL = {
+  0: '#000000', 1: '#0000a8', 4: '#a80000', 7: '#a8a8a8', 9: '#5454fc', 14: '#fcfc54', 15: '#fcfcfc',
+  // setrgbpalette(2,20,40,255) / (3,20,55,255): BGI keeps the top 6 bits of each byte
+  2: 'rgb(20,40,252)', 3: 'rgb(20,52,252)'
+};
+const BLACK = 0, BLUE = 1, RED = 4, LIGHTGRAY = 7, LIGHTBLUE = 9, YELLOW = 14;
+
+// Borland "Small font" (LITT.CHR, size 4 = 1:1), strokes decoded from the file shipped with 3dsimul.
+const FONT = {"first":32,"top":6,"g":[[6,[]],[3,[[0,0,0,0],[0,2,0,7]]],[5,[[0,4,0,6],[2,6,2,4]]],[6,[[1,0,1,6],[3,6,3,0],[0,4,3,4,4,4],[0,2,4,2]]],[6,[[0,1,1,0,3,0,4,1,4,2,3,3,1,3,0,4,0,5,1,6,3,6,4,5],[2,6,2,0]]],[6,[[0,1,5,6],[0,6,0,7,1,7,1,6,0,6],[4,0,4,1,5,1,5,0,4,0]]],[6,[[4,0,3,1,2,0,1,0,0,1,0,2,1,3,0,4,0,5,1,6,2,6,3,5,3,4,3,4,2,3,3,2,3,1],[4,3,3,2],[1,3,2,3]]],[4,[[1,7,1,5,0,4]]],[5,[[2,0,0,2,0,4,2,6]]],[5,[[0,0,2,2,2,4,0,6]]],[6,[[0,5,4,1],[0,1,4,5],[0,3,4,3],[2,1,2,5]]],[6,[[0,3,4,3],[2,5,2,1]]],[6,[[1,-1,2,0,2,1,1,1,1,0,2,0,1,-1],[1,-1,0,-2]]],[6,[[0,3,4,3]]],[5,[[0,0,0,1,1,1,1,0,0,0]]],[6,[[0,0,4,4]]],[6,[[0,5,1,6,3,6,4,5,4,1,3,0,1,0,0,1,0,5]]],[5,[[0,0,2,0,1,0,1,6,1,6,0,5]]],[6,[[4,0,0,0,4,4,4,5,3,6,1,6,0,5]]],[6,[[0,5,1,6,3,6,4,5,4,4,4,4,4,4,4,4,3,3,2,3,3,3,4,2,4,1,3,0,1,0,0,1]]],[6,[[3,0,3,6,0,3,4,3]]],[6,[[4,6,0,6,0,3,2,4,3,4,4,3,4,1,3,0,1,0,0,1]]],[6,[[4,6,2,5,0,3,0,1,1,0,3,0,4,1,4,2,3,3,0,3]]],[6,[[0,6,4,6,4,5,0,1,0,0]]],[6,[[0,5,1,6,3,6,4,5,4,4,3,3,4,2,4,1,3,0,1,0,0,1,0,2,1,3,0,4,0,5],[1,3,3,3]]],[6,[[0,1,1,0,3,0,4,1,4,5,3,6,1,6,0,5,0,4,1,3,4,3]]],[5,[[0,4,1,4,1,3,0,3,0,4],[0,1,1,1,1,0,0,0,0,1]]],[5,[[0,3,0,4,1,4,1,3,0,3],[0,1,1,1,1,0,0,-1],[1,0,0,0,0,1]]],[6,[[3,0,0,3,3,6]]],[6,[[0,2,4,2],[0,4,4,4]]],[5,[[0,0,3,3,0,6]]],[6,[[0,5,1,6,3,6,4,5,4,4,2,2],[2,0,2,0]]],[6,[[3,2,3,3,2,3,2,2,3,2,4,3,4,5,3,6,1,6,0,5,0,1,1,0,4,0]]],[6,[[0,0,0,4,2,6,4,4,4,0,4,3,0,3]]],[6,[[0,6,0,0,3,0,4,1,4,2,3,3,0,3,0,3,0,3,0,3,3,3,4,4,4,5,3,6,0,6]]],[6,[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1]]],[6,[[0,6,0,0,3,0,4,1,4,5,3,6,0,6]]],[6,[[4,6,0,6,0,3,2,3,0,3,0,0,4,0]]],[6,[[4,6,0,6,0,3,2,3,0,3,0,0]]],[6,[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,3,2,3]]],[6,[[0,6,0,0,0,3,4,3,4,6,4,0]]],[5,[[0,6,2,6,1,6,1,0,0,0,2,0]]],[6,[[4,6,2,6,3,6,3,1,2,0,1,0,0,1]]],[6,[[0,6,0,0,0,2,4,6,1,3,4,0]]],[6,[[0,6,0,0,4,0]]],[6,[[0,0,0,6,2,4,4,6,4,0]]],[6,[[0,0,0,6,4,0,4,6]]],[6,[[3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,5,3,6]]],[6,[[0,0,0,6,3,6,4,5,4,3,3,2,0,2]]],[6,[[4,1,4,5,3,6,1,6,0,5,0,1,1,0,3,0],[2,2,4,0],[3,0,4,1]]],[6,[[0,0,0,6,3,6,4,5,4,3,3,2,0,2],[2,2,4,0]]],[6,[[4,5,3,6,1,6,0,5,0,4,1,3,3,3,4,2,4,1,3,0,1,0,0,1]]],[6,[[0,6,4,6,2,6,2,0]]],[6,[[0,6,0,1,1,0,3,0,4,1,4,6]]],[6,[[0,6,0,2,2,0,4,2,4,6]]],[6,[[0,6,0,0,2,2,4,0,4,6]]],[6,[[0,6,4,0],[4,6,0,0]]],[6,[[0,6,0,5,2,3,4,5,4,6],[2,3,2,0]]],[6,[[0,6,4,6,4,5,0,1,0,0,4,0]]],[5,[[2,0,0,0,0,6,2,6]]],[6,[[4,0,0,4]]],[5,[[0,0,2,0,2,6,0,6]]],[6,[[0,3,2,5,4,3]]],[6,[[0,-1,4,-1]]],[6,[[0,5,2,3]]],[6,[[1,4,3,4,4,3,4,0,1,0,0,1,1,2,4,2]]],[6,[[0,6,0,0,3,0,4,1,4,2,4,3,3,4,0,4]]],[6,[[4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[4,6,4,0,1,0,0,1,0,3,1,4,4,4]]],[6,[[3,0,1,0,0,1,0,3,1,4,3,4,4,3,4,2,0,2]]],[5,[[1,0,1,5,1,3,0,3,2,3,1,3,1,5,2,6]]],[6,[[2,-2,3,-2,4,-1,4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[0,6,0,0,0,3,1,4,3,4,4,3,4,0]]],[5,[[0,0,2,0,1,0,1,4,0,4],[1,6,1,6]]],[6,[[0,-2,1,-2,2,-1,2,4],[2,6,2,6]]],[6,[[0,0,0,6],[0,2,3,4],[0,2,3,0]]],[5,[[0,0,2,0,1,0,1,6,0,6]]],[6,[[0,0,0,4,1,4,2,3,2,0,2,3,3,4,4,3,4,0]]],[6,[[0,0,0,4,3,4,4,3,4,0]]],[6,[[1,0,3,0,4,1,4,3,3,4,1,4,0,3,0,1,1,0]]],[6,[[0,-2,0,4,3,4,4,3,4,1,3,0,0,0]]],[6,[[4,-2,4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[0,4,0,0,0,2,1,3,2,4,3,4]]],[6,[[0,0,3,0,4,1,3,2,1,2,0,3,1,4,4,4]]],[5,[[1,5,1,4,0,4,2,4,1,4,1,1,2,0]]],[6,[[0,4,0,1,1,0,4,0,4,4]]],[6,[[0,4,2,0,4,4]]],[6,[[0,4,0,1,1,0,2,1,3,0,4,1,4,4]]],[6,[[0,4,4,0,2,2,4,4,0,0]]],[6,[[0,4,0,1,1,0,4,0,4,-1,3,-2,2,-2],[4,0,4,4]]],[6,[[0,4,4,4,0,0,4,0]]],[5,[[3,6,2,6,1,5,1,4,0,3,1,2,1,1,2,0,3,0]]],[4,[[0,5,0,-1]]],[6,[[0,6,1,6,2,5,2,4,3,3,2,2,2,1,1,0,0,0]]],[6,[[0,2,1,3,3,3,4,4]]],[6,[[0,3,0,0,4,0,4,3,2,5,0,3]]]]};
+
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('wrap');
+const app = document.getElementById('app');
+const pad = document.getElementById('pad');
+const edit = document.getElementById('edit');
+const toastEl = document.getElementById('toast');
+const physBtn = document.getElementById('phys');
+
+function box(x1, y1, x2, y2, c) {           // BGI bar(): inclusive pixel corners
+  if (x2 < x1) [x1, x2] = [x2, x1];
+  if (y2 < y1) [y1, y2] = [y2, y1];
+  ctx.fillStyle = PAL[c];
+  ctx.fillRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+}
+function rectangle(x1, y1, x2, y2, c) {
+  ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1;
+  ctx.strokeRect(x1 + .5, y1 + .5, x2 - x1, y2 - y1);
+}
+function line(x1, y1, x2, y2, c) {
+  ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1; ctx.lineCap = 'square';
+  ctx.beginPath(); ctx.moveTo(x1 + .5, y1 + .5); ctx.lineTo(x2 + .5, y2 + .5); ctx.stroke();
+}
+function outtextxy(x, y, s, c) {             // stroked font, LEFT_TEXT / TOP_TEXT
+  ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1; ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
+  ctx.beginPath();
+  for (const ch of String(s)) {
+    const g = FONT.g[ch.charCodeAt(0) - FONT.first];
+    if (!g) { x += 6; continue; }
+    for (const p of g[1]) {
+      ctx.moveTo(x + p[0] + .5, y + FONT.top - p[1] + .5);
+      for (let i = 2; i < p.length; i += 2) ctx.lineTo(x + p[i] + .5, y + FONT.top - p[i + 1] + .5);
+    }
+    x += g[0];
+  }
+  ctx.stroke();
+}
+function fillellipse(x, y, rx, ry, fill, outline) {
+  if (rx < 1 || ry < 1) { box(x - rx, y - ry, x + rx, y + ry, outline); return; }
+  ctx.beginPath(); ctx.ellipse(x + .5, y + .5, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = PAL[fill]; ctx.fill();
+  ctx.strokeStyle = PAL[outline]; ctx.lineWidth = 1; ctx.stroke();
+}
+function biosText(col, row, s, c) {          // 8x14 BIOS text cell (printf in graphics mode, DOS prompt)
+  ctx.fillStyle = PAL[c];
+  ctx.font = 'bold 13px ui-monospace, "Courier New", Menlo, Consolas, monospace';
+  ctx.textBaseline = 'alphabetic';
+  for (let i = 0; i < s.length; i++) ctx.fillText(s[i], (col + i) * 8 + .5, row * 14 + 11);
+}
+const trunc = Math.trunc;
+
+// ---------------------------------------------------------------- program state (globals of 3dsimul.c)
+const R = 100, PI = 3.1415, Na = 6.023e23, kB = 8.31 / Na;
+let brmol = 30, brm = 0, xmax = 16000, ymax = 8700, zmax = 2500, zin = 2500, Mr = 16;
+let brzmol = 30, masa = Mr / Na, pr = 1;
+let Vsr = 2, Ek = 0, T = 0;
+const M = [];
+for (let i = 0; i < 104; i++) M.push({ x: 0, y: 0, z: 0, Vx: 0, Vy: 0, Vz: 0, px: 0, py: 0, pz: 0 });
+const cp = (d, s) => { d.x = s.x; d.y = s.y; d.z = s.z; d.Vx = s.Vx; d.Vy = s.Vy; d.Vz = s.Vz; d.px = s.px; d.py = s.py; d.pz = s.pz; };
+const fresh = m => { m.px = m.x; m.py = m.y; m.pz = m.z; };
+
+let classic = localStorage.getItem('krc.3dsimul.physics') !== 'fixed';
+const pozC = () => trunc(zin / zmax);        // poz=a/zmax with ints, as in podesavanje()
+const pozF = () => zin / zmax;
+
+class DivideError extends Error {}
+const idiv = (a, b) => { if (b === 0) throw new DivideError(); return trunc(a / b); };
+const random = n => Math.floor(Math.random() * n);
+const r01 = () => random(32767) / 32767;
+const csqrt = v => (v > 0 ? Math.sqrt(v) : 0);      // pow(neg, .5): DOS printed a DOMAIN error; we take 0
+const XA = () => trunc(xmax / 2) - 320;
+const YA = () => trunc(ymax / 2) - 175;
+
+// ================================================================= 1991 physics: a port of 3dsimul.c
+function provsud(i, j) {
+  const a = M[i], b = M[j], p = pozC();
+  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (p * (a.z - b.z)) ** 2 <= R * R;
+}
+function provera(x, y, z) {
+  if (x < XA() * z / zmax - R / 2 || x > xmax - XA() * z / zmax + R / 2) return true;
+  if (y < YA() * z / zmax - R / 2 || y > ymax - YA() * z / zmax + R / 2) return true;
+  if (z < 0 || z > zmax) return true;
+  return false;
+}
+function promenaxyz(i) {
+  const m = M[i];
+  m.x += m.Vx * brzmol;
+  m.y += m.Vy * brzmol;
+  m.z += pozC() * m.Vz * brzmol;
+  if (provera(m.x, m.y, m.z)) {
+    for (let e = i; e < brm; e++) cp(M[e], M[e + 1]);
+    brm--;
+    rnd();
+  }
+}
+function placed() {                            // for (j=0;j<brm;j++) if (provsud(brm,j)==0) {brm++;break;}
+  for (let j = 0; j < brm; j++) if (!provsud(brm, j)) { fresh(M[brm]); brm++; break; }
+}
+function rnd() {
+  if (brm === 0) {
+    const r = random(97) + 4, m = M[0];
+    m.z = r * 25;
+    m.x = XA() * m.z / zmax - R / 2 + r01() * XA() * m.z / zmax;
+    m.y = ymax - YA() * m.z / zmax + R / 2;
+    m.Vy = r01();
+    m.Vz = -r01();
+    if (random(2) === 1) m.Vz *= -1 * m.Vy * idiv(zmax, XA());
+    m.Vx = csqrt(2 - m.Vy ** 2 - m.Vz ** 2);
+    if (random(2) === 1) m.Vx *= -1;
+    fresh(m);
+    brm = 1;
+  }
+  let guard = 0;
+  while (brmol > brm && guard++ < 20000) {
+    const r = random(97) + 4, m = M[brm];
+    switch (r % 5) {
+      case 0:   // molekuli ulaze sa donjeg kraja ekrana
+        m.z = r * 25;
+        m.x = XA() * m.z / zmax - R / 2 + r01() * XA() * m.z / zmax;
+        m.y = ymax - YA() * m.z / zmax + R / 2;
+        m.Vy = r01();
+        m.Vz = -r01();
+        if (random(2) === 1) m.Vz *= -1 * m.Vy * idiv(zmax, XA());
+        m.Vx = csqrt(2 - m.Vy ** 2 - m.Vz ** 2);
+        if (random(2) === 1) m.Vx *= -1;
+        placed(); break;
+      case 1:   // sa desnog kraja ekrana (Vy is whatever this slot held before)
+        m.z = r * 25;
+        m.x = xmax - XA() * m.z / zmax + R / 2;
+        m.y = YA() * m.z / zmax - R / 2 + r01() * (ymax - 2 * YA() * m.z / zmax);
+        m.Vx = -r01();
+        m.Vz = -r01();
+        if (random(2) === 1) m.Vz *= -1 * m.Vx * idiv(zmax, XA());
+        m.Vy = csqrt(2 - m.Vy ** 2 - m.Vz ** 2);
+        if (random(2) === 1) m.Vy *= -1;
+        placed(); break;
+      case 2:   // sa gornjeg kraja ekrana (zmax/2 where ymax/2 was meant)
+        m.z = r * 25;
+        m.x = XA() * m.z / zmax - R / 2 + r01() * (xmax - 2 * XA() * m.z / zmax);
+        m.y = (trunc(zmax / 2) - 175) * m.z / zmax - R / 2;
+        m.Vx = r01();
+        m.Vz = -r01();
+        if (random(2) === 1) m.Vz *= -1 * m.Vx * zmax / XA();
+        if (random(2) === 1) m.Vx *= -1;
+        m.Vy = csqrt(2 - m.Vz ** 2 - m.Vx ** 2);
+        placed(); break;
+      case 3:   // sa levog kraja ekrana (stale Vy again)
+        m.z = r * 25;
+        m.x = XA() * m.z / zmax - R / 2;
+        m.y = YA() * m.z / zmax - R / 2 + r01() * (ymax - 2 * YA() * m.z / zmax);
+        m.Vx = r01();
+        m.Vz = -r01();
+        if (random(2) === 1) m.Vz *= -1 * m.Vx * zmax / XA();
+        m.Vy = csqrt(2 - m.Vz ** 2 - m.Vy ** 2);
+        if (random(2) === 1) m.Vy *= -1;
+        placed(); break;
+      case 4:   // odozdo, i idu prema nama
+        m.z = 0;
+        m.x = XA() * m.z / zmax + r01() * (xmax - 2 * XA() * m.z / zmax);
+        m.y = (trunc(ymax / 2) - 225) * m.z / zmax + r01() * (ymax - 2 * YA() * m.z / zmax);
+        m.Vz = r01();
+        m.Vy = r01();
+        if (random(2) === 1) m.Vy *= -1;
+        m.Vx = csqrt(2 - m.Vz ** 2 - m.Vy ** 2);
+        if (random(2) === 1) m.Vx *= -1;
+        placed(); break;
+    }
+  }
+}
+// #define ABS(x) x<0 ? (-1)*(x) : (x)  -- unparenthesized, so these are what the C code really computed:
+//   atan(ABS(y)/(ABS(x)+1e-7))  ==  atan(y<0 ? -y : y/(x<0 ? -x : x+1e-7))
+//   ABS(a+b)/2                  ==  (a+b)<0 ? -(a+b) : (a+b)/2
+const qatan = (n, d) => Math.atan(n < 0 ? -n : n / (d < 0 ? -d : d + 0.0000001));
+const qhalf = s => (s < 0 ? -s : s / 2);
+const qB = A => (A < PI ? PI - 2 * A : 2 * A - PI);
+function menjajbrz(i, j) {
+  const a = M[i], b = M[j];
+  const x = a.x - b.x, y = a.y - b.y, z = pozC() * (a.z - b.z);
+  let B = qB(qatan(y, x));
+  const Vx = qhalf(a.Vx + b.Vx), Vy = qhalf(a.Vy + b.Vy), Vz = qhalf(a.Vz + b.Vz);
+  let v1 = Vx * Math.sin(B), v2 = Vx * Math.cos(B), v3;
+  B = qB(qatan(x, z));
+  v1 += Vz * Math.cos(B);
+  v3 = Vz * Math.sin(B);
+  B = qB(qatan(z, y));
+  v2 += Vy * Math.sin(B);
+  v3 = Vz * Math.cos(B);
+  if (x < 0) { a.Vx = -v1; b.Vx = v1; } else { a.Vx = v1; b.Vx = -v1; }
+  if (y < 0) { a.Vy = -v2; b.Vy = v2; } else { a.Vy = v2; b.Vy = -v2; }
+  if (z < 0) { a.Vz = -v3; b.Vz = v3; } else { a.Vz = v3; b.Vz = -v3; }
+  promenaxyz(i);
+  promenaxyz(j);
+}
+function povelicini() {                         // qsort by z: far (small) first
+  const a = M.slice(0, brm).sort((p, q) => p.z - q.z);
+  for (let i = 0; i < brm; i++) M[i] = a[i];
+}
+function tickClassic() {
+  for (let i = 0; i < brm; i++) fresh(M[i]);
+  for (let i = 0; i < brmol - 1; i++) {
+    for (let j = i + 1; j < brmol; j++) if (provsud(i, j)) menjajbrz(i, j);
+    promenaxyz(i);
+  }
+  promenaxyz(brmol - 1);
+  povelicini();
+}
+// dijagram(): Vsr and Ek are running sums that are never reset; T comes from the last molecule only.
+let dg = { w: 0, brmo: 0, v: 0, e: 0, t: 0 };
+function statsClassic() {
+  if (dg.w === 0) dg.brmo = brmol;
+  let Vk = 0;
+  for (let b = 0; b < brmol; b++) {
+    const m = M[b];
+    Vk = Math.sqrt(m.Vx ** 2 + m.Vy ** 2 + m.Vz ** 2) * brzmol / 10;
+    Vsr += Vk;
+    Ek += Vk ** 2 * masa / 2;
+  }
+  Vsr /= brmol; Ek /= brmol;
+  T = Vk ** 2 * masa / (2 * kB);
+  snapshot();
+}
+function snapshot() {
+  if (dg.w === 0 || dg.brmo !== brmol) { dg.v = Vsr; dg.e = Ek; dg.t = T; dg.w = 1; dg.brmo = brmol; }
+}
+
+// ================================================================= fixed physics
+const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+const SIG = Math.sqrt(2 / 3);                    // rms speed sqrt(2), like the original |V|
+function boundsF(z) { const fx = (xmax / 2 - 320) * z / zmax, fy = (ymax / 2 - 175) * z / zmax; return [fx, xmax - fx, fy, ymax - fy]; }
+function outsideF(x, y, z) {
+  if (z < 0 || z > zmax) return true;
+  const b = boundsF(z);
+  return x < b[0] - R / 2 || x > b[1] + R / 2 || y < b[2] - R / 2 || y > b[3] + R / 2;
+}
+function overlapsF(m, upto) {
+  const p = pozF();
+  for (let j = 0; j < upto; j++) {
+    const o = M[j]; if (o === m) continue;
+    if ((m.x - o.x) ** 2 + (m.y - o.y) ** 2 + (p * (m.z - o.z)) ** 2 < R * R) return true;
+  }
+  return false;
+}
+function spawnF(m, n) {
+  for (let tries = 0; tries < 60; tries++) {
+    m.Vx = gauss() * SIG; m.Vy = gauss() * SIG; m.Vz = gauss() * SIG;
+    if (Math.random() < 0.35) {                    // through the far wall, towards us
+      m.z = 0; m.x = Math.random() * xmax; m.y = Math.random() * ymax; m.Vz = Math.abs(m.Vz);
+    } else {
+      m.z = Math.random() * zmax;
+      const b = boundsF(m.z), side = random(4);
+      m.x = b[0] + Math.random() * (b[1] - b[0]);
+      m.y = b[2] + Math.random() * (b[3] - b[2]);
+      if (side === 0) { m.x = b[0]; m.Vx = Math.abs(m.Vx); }
+      if (side === 1) { m.x = b[1]; m.Vx = -Math.abs(m.Vx); }
+      if (side === 2) { m.y = b[2]; m.Vy = Math.abs(m.Vy); }
+      if (side === 3) { m.y = b[3]; m.Vy = -Math.abs(m.Vy); }
+    }
+    const s = brzmol, nx = m.x + m.Vx * s * 2, ny = m.y + m.Vy * s * 2, nz = m.z + m.Vz * s * 2 / pozF();
+    if (!outsideF(nx, ny, nz) && !overlapsF(m, n)) break;
+  }
+  fresh(m);
+}
+function tickFixed() {
+  if (brm < brmol) { for (let i = brm; i < brmol; i++) spawnF(M[i], i); brm = brmol; }
+  const n = brmol, s = brzmol, p = pozF();
+  for (let i = 0; i < brm; i++) fresh(M[i]);
+  for (let i = 0; i < n; i++) { const m = M[i]; m.x += m.Vx * s; m.y += m.Vy * s; m.z += m.Vz * s / p; }
+  for (let i = 0; i < n - 1; i++) {
+    const a = M[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = M[j];
+      const dx = a.x - b.x, dy = a.y - b.y, dz = p * (a.z - b.z), d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > R * R || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d;
+      const rel = (a.Vx - b.Vx) * nx + (a.Vy - b.Vy) * ny + (a.Vz - b.Vz) * nz;
+      if (rel >= 0) continue;                    // already separating
+      a.Vx -= rel * nx; a.Vy -= rel * ny; a.Vz -= rel * nz;
+      b.Vx += rel * nx; b.Vy += rel * ny; b.Vz += rel * nz;
+    }
+  }
+  for (let i = 0; i < n; i++) if (outsideF(M[i].x, M[i].y, M[i].z)) spawnF(M[i], n);
+  povelicini();
+}
+function statsFixed() {
+  let sv = 0, se = 0;
+  for (let b = 0; b < brmol; b++) {
+    const m = M[b], Vk = Math.sqrt(m.Vx ** 2 + m.Vy ** 2 + m.Vz ** 2) * brzmol / 10;
+    sv += Vk; se += Vk * Vk * masa / 2;
+  }
+  Vsr = sv / brmol; Ek = se / brmol; T = 2 * Ek / (3 * kB);
+  snapshot();
+}
+
+// ================================================================= screens (redrawn every frame)
+const MENU = ['            DESK', '         Podesavanje', '         Simulacija', '            Kraj'];
+let state = 'menu';         // menu | desk | settings | sim | dos
+let n0 = 1;                 // selected menu item, 1..4
+let setW = 0;               // selected settings row, 0..6
+let editing = null;         // { value } while the number editor is open
+let losUnos = false;        // "Los unos" (bad input) box waiting for a key
+let dosLines = [];
+
+function okvir() { rectangle(0, 0, 639, 329, LIGHTBLUE); box(0, 330, 639, 349, LIGHTGRAY); }
+function drawMenu() {
+  for (let i = 0; i < 4; i++) outtextxy(i * 160, 333, MENU[i], RED);
+  box((n0 - 1) * 160, 330, n0 * 160, 349, LIGHTBLUE);
+  outtextxy((n0 - 1) * 160, 333, MENU[n0 - 1], YELLOW);
+}
+function drawDesk() {
+  box(175, 100, 490, 225, LIGHTGRAY);
+  rectangle(175, 100, 490, 225, LIGHTBLUE);
+  outtextxy(245, 125, 'Simulacija Braunovog kretanja', LIGHTBLUE);
+  outtextxy(225, 150, 'Program by Zoran Dimitrijevic, K R C', LIGHTBLUE);
+  box(392, 152, 392, 152, LIGHTBLUE); box(391, 153, 391, 153, LIGHTBLUE);   // the accent: Dimitrijevic -> c'
+  outtextxy(300, 170, '(c) 1991.', LIGHTBLUE);
+  box(315, 190, 335, 203, LIGHTBLUE);
+  outtextxy(320, 192, 'OK', YELLOW);
+}
+function settingsValues() {
+  return [brmol, trunc(brzmol), xmax, ymax, classic ? idiv(zmax, pozC()) : zin, Mr, ' OK'].map(String);
+}
+const LABELS = ['Broj molekula na ekranu:', 'Brzina kretanja molekula:', 'X-maksimum:', 'Y-maksimum:',
+                'Z-maksimum:', 'Relativna molekulska masa:', 'Povratak u meni:'];
+let settingsBr = null;
+function drawSettings() {
+  box(100, 50, 300, 280, LIGHTGRAY);
+  rectangle(100, 50, 300, 280, LIGHTBLUE);
+  box(120, 60, 280, 80, YELLOW);
+  rectangle(120, 60, 280, 80, LIGHTBLUE);
+  outtextxy(165, 64, 'PODESAVANJE:', LIGHTBLUE);
+  for (let j = 0; j < 7; j++) outtextxy(110, 100 + 20 * j, LABELS[j], LIGHTBLUE);
+  for (let j = 0; j < 7; j++) outtextxy(265, 100 + 20 * j, settingsBr[j], LIGHTBLUE);
+  box(260, 99 + 20 * setW, 295, 114 + 20 * setW, LIGHTBLUE);
+  outtextxy(265, 100 + 20 * setW, settingsBr[setW], YELLOW);
+  if (editing) {
+    box(230, 250, 290, 270, BLACK);
+    rectangle(230, 250, 290, 270, LIGHTBLUE);
+    const n = editing.text.length;
+    biosText(30, 18, editing.text, LIGHTGRAY);
+    line(239 + n * 8, 254, 239 + n * 8, 264, YELLOW);
+  }
+  if (losUnos) {
+    box(230, 250, 290, 270, BLACK);
+    rectangle(230, 250, 290, 270, LIGHTBLUE);
+    outtextxy(235, 253, 'Los unos', YELLOW);
+  }
+}
+function drawSim(alpha) {
+  ctx.save();
+  ctx.translate(1, 1);                          // setviewport(1,1,638,328,1)
+  ctx.beginPath(); ctx.rect(0, 0, 638, 328); ctx.clip();
+  box(0, 0, 638, 329, BLACK);
+  const XAf = classic ? XA() : xmax / 2 - 320, YAf = classic ? YA() : ymax / 2 - 175;
+  const sx = classic ? 640 : 638, sy = classic ? 640 : 328;   // 1991: y was scaled by 640, not 350
+  for (let i = 0; i < brmol && i < brm; i++) {
+    const m = M[i];
+    const mx = m.px + (m.x - m.px) * alpha, my = m.py + (m.y - m.py) * alpha, mz = m.pz + (m.z - m.pz) * alpha;
+    const x = (mx - mz * XAf / zmax) * sx / (xmax - 2 * mz * XAf / zmax);
+    const y = (my - mz * YAf / zmax) * sy / (ymax - 2 * mz * YAf / zmax);
+    const z = mz / (R / 2);
+    if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue;
+    fillellipse(trunc(x), trunc(y), trunc(z), trunc(z * 15 / 20), LIGHTBLUE, BLUE);
+    fillellipse(trunc(x + z / 3), trunc(y - z / 3), trunc(z / 3), trunc(z / 3 * 15 / 20), 2, 2);
+    fillellipse(trunc(x + z / 3), trunc(y - z / 3), trunc(z / 5), trunc(z / 5 * 15 / 20), 3, 2);
+  }
+  if (pr === 1) drawDijagram();
+  ctx.restore();
+}
+function digits(val) {                          // c1 . c2 c3, the way dijagram() printed them
+  const c1 = trunc(val), c2 = trunc(val * 10 - trunc(val) * 10), c3 = trunc(val * 100 - trunc(val) * 100) - 10 * c2;
+  return [c1, c2, c3].map(String);
+}
+function digitsT(val) {
+  const c1 = trunc(val), c2 = trunc(val * 10) - trunc(val) * 10, c3 = trunc(val * 100) - trunc(val) * 100 - 10 * c2;
+  return [c1, c2, c3].map(String);
+}
+function drawDijagram() {
+  box(10, 230, 220, 324, LIGHTGRAY);
+  let d = digits(Vsr);
+  outtextxy(23, 235, 'Vsr=', RED); outtextxy(47, 235, d[0], RED); outtextxy(57, 235, '.', RED);
+  outtextxy(61, 235, d[1], RED); outtextxy(69, 235, d[2], RED);
+  d = digits(Ek * 1e23);
+  outtextxy(83, 235, ' Ek=', RED); outtextxy(107, 235, d[0], RED); outtextxy(125, 235, '.', RED);
+  outtextxy(129, 235, d[1], RED); outtextxy(138, 235, d[2], RED);
+  d = digitsT(T);
+  outtextxy(143, 235, '  T=', RED); outtextxy(167, 235, d[0], RED); outtextxy(185, 235, '.', RED);
+  outtextxy(189, 235, d[1], RED); outtextxy(198, 235, d[2], RED);
+  const clampY = v => (isFinite(v) ? Math.max(-1000, Math.min(1000, v)) : 320);
+  box(34, clampY(270 - trunc((1 - dg.v / Vsr) * 10)), 54, 320, BLUE);
+  box(100, clampY(270 - trunc((1 - dg.e / Ek) * 10)), 120, 320, LIGHTBLUE);
+  box(165, clampY(320 - trunc(T / 10)), 185, 320, RED);
+}
+function drawDos() {
+  box(0, 0, 639, 349, BLACK);
+  dosLines.forEach((s, i) => biosText(0, i, s, LIGHTGRAY));
+  const last = dosLines.length - 1;
+  if ((performance.now() / 250 | 0) % 2) box(dosLines[last].length * 8, last * 14 + 11, dosLines[last].length * 8 + 7, last * 14 + 12, LIGHTGRAY);
+}
+
+function render(alpha) {
+  const kx = canvas.width / SW, ky = canvas.height / SH;
+  ctx.setTransform(kx, 0, 0, ky, 0, 0);
+  if (state === 'dos') { drawDos(); return; }
+  box(0, 0, 639, 349, BLACK);
+  okvir();
+  drawMenu();
+  if (state === 'desk') drawDesk();
+  else if (state === 'settings') drawSettings();
+  else if (state === 'sim') drawSim(alpha);
+}
+
+// ================================================================= control flow (main(), menu1(), podesavanje())
+function crash(msg) {
+  state = 'dos';
+  closeEditor(false);
+  dosLines = [msg, '', 'C:\\PETNICA>'];
+  toast('Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL');
+}
+function guarded(fn) {
+  try { fn(); } catch (e) { if (e instanceof DivideError) crash('Divide error'); else throw e; }
+}
+function restart() {        // re-running 3DSIMUL.EXE: globals back to their initializers
+  brmol = 30; brm = 0; xmax = 16000; ymax = 8700; zin = 2500; Mr = 16; brzmol = 30; masa = Mr / Na; pr = 1;
+  Vsr = 2; Ek = 0; T = 0; dg = { w: 0, brmo: 0, v: 0, e: 0, t: 0 };
+  state = 'menu'; n0 = 1;
+}
+function activate() {
+  if (n0 === 1) state = 'desk';
+  else if (n0 === 2) guarded(() => { settingsBr = settingsValues(); setW = 0; state = 'settings'; });
+  else if (n0 === 3) startSim();
+  else if (n0 === 4) quit();
+}
+function quit() {
+  if (window.AndroidApp && typeof window.AndroidApp.quit === 'function') { window.AndroidApp.quit(); return; }
+  state = 'dos';
+  dosLines = ['C:\\PETNICA>'];
+  toast('Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL');
+}
+let simAcc = 0, hinted = false;
+function startSim() {
+  state = 'sim';
+  simAcc = 0;
+  guarded(() => {
+    if (classic) rnd();
+    if (state === 'sim') step();
+  });
+  if (!hinted) { hinted = true; toast('D / dodir: parametri gasa · Esc / traka menija: nazad'); }
+}
+function endSim() { state = 'menu'; n0 = 1; }   // grafika() again; menu starts at DESK
+function step() {
+  if (classic) { tickClassic(); if (pr === 1) statsClassic(); }
+  else { tickFixed(); if (pr === 1) statsFixed(); }
+}
+
+const RANGES = [[2, 100], [1, 100], [641, 32500], [351, 32500], [200, 32500], [1, 10000]];
+function openEditor() {
+  editing = { text: '' };
+  edit.value = '';
+  placeEdit();
+  edit.focus({ preventScroll: true });
+}
+function closeEditor(commit) {
+  if (!editing) return;
+  const text = editing.text;
+  editing = null;
+  if (document.activeElement === edit) edit.blur();
+  if (!commit) return;                          // Esc: editor returned -1, nothing happens
+  let a = 0;
+  for (const ch of text) { a = a * 10 + (ch.charCodeAt(0) - 48); if (classic) a &= 0xffff; }   // unsigned int
+  const [lo, hi] = RANGES[setW];
+  if (a > hi || a < lo) { losUnos = true; return; }
+  settingsBr[setW] = String(a);
+  if (setW === 0) brmol = a;
+  if (setW === 1) brzmol = a;
+  if (setW === 2) xmax = a;
+  if (setW === 3) ymax = a;
+  if (setW === 4) zin = a;
+  if (setW === 5) { Mr = a; masa = Mr / Na; }
+}
+function settingsKey(key) {
+  if (losUnos) { losUnos = false; return; }
+  if (key === 'ArrowDown' && setW < 6) setW++;
+  else if (key === 'ArrowUp' && setW > 0) setW--;
+  else if (key === 'Enter' && setW < 6) openEditor();
+  else if ((key === 'Enter' && setW === 6) || key === 'Escape') state = 'menu';
+}
+
+function press(key) {
+  if (key === 'D') key = 'd';
+  if (state === 'dos') { restart(); return; }
+  if (state === 'menu') {
+    if (key === 'ArrowLeft' && n0 > 1) n0--;
+    else if (key === 'ArrowRight' && n0 < 4) n0++;
+    else if (key === 'Enter') activate();
+  } else if (state === 'desk') {
+    if (key === 'Enter') state = 'menu';
+  } else if (state === 'settings') {
+    if (editing) {
+      if (key === 'Enter') closeEditor(true);
+      else if (key === 'Escape') closeEditor(false);
+    } else settingsKey(key);
+  } else if (state === 'sim') {
+    if (key === 'd') pr = -pr;
+    else if (key === 'Escape') endSim();
+  }
+}
+// Android back button (MainActivity asks the page first): true if the page used it.
+window.brownBack = function () {
+  if (state === 'menu' || state === 'dos') return false;
+  if (state === 'desk') press('Enter');
+  else press('Escape');
+  return true;
+};
+
+// ---------------------------------------------------------------- input
+const KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Enter: 1, Escape: 1, d: 1, D: 1 };
+window.addEventListener('keydown', e => {
+  if (e.target === edit) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state === 'dos' || KEYS[e.key]) { e.preventDefault(); press(e.key); }
+});
+edit.addEventListener('input', () => {
+  if (!editing) return;
+  const v = edit.value.replace(/[^0-9]/g, '').slice(0, 5);
+  edit.value = v; editing.text = v;
+  placeEdit();
+});
+edit.addEventListener('keydown', e => {
+  if (!editing) return;
+  if (e.key === 'Enter') { e.preventDefault(); closeEditor(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeEditor(false); }
+});
+edit.addEventListener('blur', () => { if (editing) closeEditor(false); });
+
+function toScreen(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * SW, (e.clientY - r.top) / r.height * SH];
+}
+canvas.addEventListener('click', e => {
+  const [x, y] = toScreen(e);
+  if (state === 'dos') { restart(); return; }
+  if (state === 'menu') {
+    if (y >= 300) { n0 = Math.min(4, Math.max(1, Math.floor(x / 160) + 1)); activate(); }
+  } else if (state === 'desk') {
+    state = 'menu';
+  } else if (state === 'settings') {
+    if (losUnos) { losUnos = false; return; }
+    if (editing) {
+      if (x >= 225 && x <= 295 && y >= 245 && y <= 275) edit.focus({ preventScroll: true });
+      else closeEditor(false);
+      return;
+    }
+    if (x < 95 || x > 305) return;
+    const row = Math.floor((y - 95) / 20);
+    if (row < 0 || row > 6) return;
+    setW = row;
+    settingsKey('Enter');
+  } else if (state === 'sim') {
+    if (y >= 328) endSim(); else pr = -pr;
+  }
+});
+for (const b of pad.querySelectorAll('[data-key]')) {
+  b.addEventListener('click', () => {
+    if (editing && b.dataset.key !== 'Enter' && b.dataset.key !== 'Escape') return;
+    press(b.dataset.key);
+  });
+  b.addEventListener('mousedown', e => e.preventDefault());   // buttons never take focus (keeps the editor open, no double Enter)
+}
+function showPhys() { physBtn.innerHTML = 'Fizika<b>' + (classic ? '1991' : 'ispravljena') + '</b>'; }
+physBtn.addEventListener('mousedown', e => e.preventDefault());
+physBtn.addEventListener('click', () => {
+  classic = !classic;
+  localStorage.setItem('krc.3dsimul.physics', classic ? 'classic' : 'fixed');
+  showPhys();
+  dg.w = 0;
+  if (state === 'settings' && !editing) guarded(() => { settingsBr = settingsValues(); });
+  toast(classic ? 'Fizika 1991: originalni kod, sa svim greskama' : 'Ispravljena fizika: elasticni sudari, Maxwellove brzine');
+});
+showPhys();
+
+let toastT = 0;
+function toast(s) {
+  toastEl.textContent = s; toastEl.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 3200);
+}
+
+// ---------------------------------------------------------------- layout: 4:3 screen + keypad, either orientation
+function layout() {
+  const vw = app.clientWidth, vh = app.clientHeight;
+  const cs = getComputedStyle(app);
+  const iw = vw - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ih = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const portrait = ih > iw * 0.95;
+  app.classList.toggle('portrait', portrait);
+  const pw = pad.offsetWidth, ph = pad.offsetHeight, gap = 14;
+  let w = portrait ? Math.min(iw, (ih - ph - gap) * 4 / 3) : Math.min(iw - pw - gap, ih * 4 / 3);
+  w = Math.max(160, Math.floor(w));
+  const h = Math.floor(w * 3 / 4);
+  wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  placeEdit();
+}
+function placeEdit() {
+  const w = wrap.clientWidth / SW, h = wrap.clientHeight / SH;
+  edit.style.left = (230 * w) + 'px'; edit.style.top = (250 * h) + 'px';
+  edit.style.width = (60 * w) + 'px'; edit.style.height = (20 * h) + 'px';
+}
+window.addEventListener('resize', layout);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
+layout();
+
+// ---------------------------------------------------------------- loop: 20 Hz simulation, interpolated drawing
+const TICK = 1000 / 20;
+let last = performance.now();
+function frame(now) {
+  let dt = now - last; last = now;
+  if (dt > 250) dt = TICK;                       // tab was hidden: don't fast-forward
+  if (state === 'sim') {
+    simAcc += dt;
+    let n = 0;
+    while (simAcc >= TICK && n++ < 4 && state === 'sim') { guarded(step); simAcc -= TICK; }
+    if (simAcc > TICK) simAcc = TICK;
+  }
+  render(state === 'sim' ? Math.min(1, simAcc / TICK) : 1);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
