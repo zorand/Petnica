@@ -22,6 +22,10 @@
   The simulation steps at 20 Hz (roughly a 1991 386 with FPU); drawing interpolates at the display rate.
 -->
 <style>
+  /* vector fonts (SIL OFL 1.1, subset, embedded so the app works offline): Chakra Petch (Latin) */
+  @font-face { font-family: 'Chakra Petch'; src: url(data:font/woff2;base64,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) format('woff2'); font-weight: 100 900; }
+  /* Cyrillic (Srpski cirilica): Exo 2 (OFL), Chakra Petch has none */
+  @font-face { font-family: 'Exo 2 Cyrillic'; src: url(data:font/woff2;base64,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) format('woff2'); unicode-range: U+0400-045F; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { color: #a8a8a8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
@@ -58,7 +62,7 @@
   #replay.on .sand { opacity: 1; }
   #sound { font-size: 19px; }
   #perf { align-self: center; padding: 3px 8px; border-radius: 6px; background: rgba(10, 10, 30, .55);
-          color: #a8a8fc; font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; }
+          color: #a8a8fc; flex: none; font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; }
   #perf:empty { display: none; }
   @media (hover: hover) and (pointer: fine) { .h { width: 36px; height: 36px; font-size: 14px; } #sound { font-size: 16px; } }
 </style>
@@ -112,7 +116,10 @@ let SW = 640, SH = 350, VW = 638, VH = 328, U = 1, MB = 20;
 const dlg = { s: 1, tx: 0, ty: 0 };             // dialog transform: screen = t + s * (1991 dialog coords)
 // Each 1991 dialog is centred on its own box (desk 175..490 x 100..241, settings 100..305 x 50..265) over the
 // area above the menu bar, as large as fits up to U. The 640x350 window keeps the 1991 positions.
-const DLG_BOX = { desk: [175, 100, 490, 241], settings: [100, 50, 305, 265] };
+// the About box grows by three lines listing the keyboard shortcuts (phones can have keyboards too;
+// F, full screen, is left out in the Android app, which is always full screen)
+const KEYS_IN_ABOUT = true, DESK_Y1 = KEYS_IN_ABOUT ? 290 : 241;
+const DLG_BOX = { desk: [175, 100, 490, DESK_Y1], settings: [100, 50, 305, 305] };
 function fitDlg() {
   if (U === 1 && SW === 640 && SH === 350) { dlg.s = 1; dlg.tx = 0; dlg.ty = 0; return; }
   const b = DLG_BOX[state === 'settings' ? 'settings' : 'desk'];
@@ -125,11 +132,11 @@ const toDlg = (x, y) => (fitDlg(), [(x - dlg.tx) / dlg.s, (y - dlg.ty) / dlg.s])
 const toPanel = (x, y) => [10 + (x - 11) / U, 324 + (y - 1 - (VH - 4)) / U];
 const PIX = 640 / 480 * 350 / 640;              // VGA pixel width / height on a 4:3 screen (0.729)
 const PAL = {
-  0: '#000000', 1: '#0000a8', 4: '#a80000', 7: '#a8a8a8', 9: '#5454fc', 14: '#fcfc54', 15: '#fcfcfc',
+  0: '#000000', 1: '#0000a8', 4: '#a80000', 7: '#a8a8a8', 8: '#545454', 9: '#5454fc', 14: '#fcfc54', 15: '#fcfcfc',
   // setrgbpalette(2,20,40,255) / (3,20,55,255): BGI keeps the top 6 bits of each byte
   2: 'rgb(20,40,252)', 3: 'rgb(20,52,252)'
 };
-const BLACK = 0, BLUE = 1, RED = 4, LIGHTGRAY = 7, LIGHTBLUE = 9, YELLOW = 14;
+const BLACK = 0, BLUE = 1, RED = 4, LIGHTGRAY = 7, DARKGRAY = 8, LIGHTBLUE = 9, YELLOW = 14;
 
 // Borland "Small font" (LITT.CHR, size 4 = 1:1), strokes decoded from the file shipped with 3dsimul.
 const FONT = {"first":32,"top":6,"g":[[6,[]],[3,[[0,0,0,0],[0,2,0,7]]],[5,[[0,4,0,6],[2,6,2,4]]],[6,[[1,0,1,6],[3,6,3,0],[0,4,3,4,4,4],[0,2,4,2]]],[6,[[0,1,1,0,3,0,4,1,4,2,3,3,1,3,0,4,0,5,1,6,3,6,4,5],[2,6,2,0]]],[6,[[0,1,5,6],[0,6,0,7,1,7,1,6,0,6],[4,0,4,1,5,1,5,0,4,0]]],[6,[[4,0,3,1,2,0,1,0,0,1,0,2,1,3,0,4,0,5,1,6,2,6,3,5,3,4,3,4,2,3,3,2,3,1],[4,3,3,2],[1,3,2,3]]],[4,[[1,7,1,5,0,4]]],[5,[[2,0,0,2,0,4,2,6]]],[5,[[0,0,2,2,2,4,0,6]]],[6,[[0,5,4,1],[0,1,4,5],[0,3,4,3],[2,1,2,5]]],[6,[[0,3,4,3],[2,5,2,1]]],[6,[[1,-1,2,0,2,1,1,1,1,0,2,0,1,-1],[1,-1,0,-2]]],[6,[[0,3,4,3]]],[5,[[0,0,0,1,1,1,1,0,0,0]]],[6,[[0,0,4,4]]],[6,[[0,5,1,6,3,6,4,5,4,1,3,0,1,0,0,1,0,5]]],[5,[[0,0,2,0,1,0,1,6,1,6,0,5]]],[6,[[4,0,0,0,4,4,4,5,3,6,1,6,0,5]]],[6,[[0,5,1,6,3,6,4,5,4,4,4,4,4,4,4,4,3,3,2,3,3,3,4,2,4,1,3,0,1,0,0,1]]],[6,[[3,0,3,6,0,3,4,3]]],[6,[[4,6,0,6,0,3,2,4,3,4,4,3,4,1,3,0,1,0,0,1]]],[6,[[4,6,2,5,0,3,0,1,1,0,3,0,4,1,4,2,3,3,0,3]]],[6,[[0,6,4,6,4,5,0,1,0,0]]],[6,[[0,5,1,6,3,6,4,5,4,4,3,3,4,2,4,1,3,0,1,0,0,1,0,2,1,3,0,4,0,5],[1,3,3,3]]],[6,[[0,1,1,0,3,0,4,1,4,5,3,6,1,6,0,5,0,4,1,3,4,3]]],[5,[[0,4,1,4,1,3,0,3,0,4],[0,1,1,1,1,0,0,0,0,1]]],[5,[[0,3,0,4,1,4,1,3,0,3],[0,1,1,1,1,0,0,-1],[1,0,0,0,0,1]]],[6,[[3,0,0,3,3,6]]],[6,[[0,2,4,2],[0,4,4,4]]],[5,[[0,0,3,3,0,6]]],[6,[[0,5,1,6,3,6,4,5,4,4,2,2],[2,0,2,0]]],[6,[[3,2,3,3,2,3,2,2,3,2,4,3,4,5,3,6,1,6,0,5,0,1,1,0,4,0]]],[6,[[0,0,0,4,2,6,4,4,4,0,4,3,0,3]]],[6,[[0,6,0,0,3,0,4,1,4,2,3,3,0,3,0,3,0,3,0,3,3,3,4,4,4,5,3,6,0,6]]],[6,[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1]]],[6,[[0,6,0,0,3,0,4,1,4,5,3,6,0,6]]],[6,[[4,6,0,6,0,3,2,3,0,3,0,0,4,0]]],[6,[[4,6,0,6,0,3,2,3,0,3,0,0]]],[6,[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,3,2,3]]],[6,[[0,6,0,0,0,3,4,3,4,6,4,0]]],[5,[[0,6,2,6,1,6,1,0,0,0,2,0]]],[6,[[4,6,2,6,3,6,3,1,2,0,1,0,0,1]]],[6,[[0,6,0,0,0,2,4,6,1,3,4,0]]],[6,[[0,6,0,0,4,0]]],[6,[[0,0,0,6,2,4,4,6,4,0]]],[6,[[0,0,0,6,4,0,4,6]]],[6,[[3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,5,3,6]]],[6,[[0,0,0,6,3,6,4,5,4,3,3,2,0,2]]],[6,[[4,1,4,5,3,6,1,6,0,5,0,1,1,0,3,0],[2,2,4,0],[3,0,4,1]]],[6,[[0,0,0,6,3,6,4,5,4,3,3,2,0,2],[2,2,4,0]]],[6,[[4,5,3,6,1,6,0,5,0,4,1,3,3,3,4,2,4,1,3,0,1,0,0,1]]],[6,[[0,6,4,6,2,6,2,0]]],[6,[[0,6,0,1,1,0,3,0,4,1,4,6]]],[6,[[0,6,0,2,2,0,4,2,4,6]]],[6,[[0,6,0,0,2,2,4,0,4,6]]],[6,[[0,6,4,0],[4,6,0,0]]],[6,[[0,6,0,5,2,3,4,5,4,6],[2,3,2,0]]],[6,[[0,6,4,6,4,5,0,1,0,0,4,0]]],[5,[[2,0,0,0,0,6,2,6]]],[6,[[4,0,0,4]]],[5,[[0,0,2,0,2,6,0,6]]],[6,[[0,3,2,5,4,3]]],[6,[[0,-1,4,-1]]],[6,[[0,5,2,3]]],[6,[[1,4,3,4,4,3,4,0,1,0,0,1,1,2,4,2]]],[6,[[0,6,0,0,3,0,4,1,4,2,4,3,3,4,0,4]]],[6,[[4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[4,6,4,0,1,0,0,1,0,3,1,4,4,4]]],[6,[[3,0,1,0,0,1,0,3,1,4,3,4,4,3,4,2,0,2]]],[5,[[1,0,1,5,1,3,0,3,2,3,1,3,1,5,2,6]]],[6,[[2,-2,3,-2,4,-1,4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[0,6,0,0,0,3,1,4,3,4,4,3,4,0]]],[5,[[0,0,2,0,1,0,1,4,0,4],[1,6,1,6]]],[6,[[0,-2,1,-2,2,-1,2,4],[2,6,2,6]]],[6,[[0,0,0,6],[0,2,3,4],[0,2,3,0]]],[5,[[0,0,2,0,1,0,1,6,0,6]]],[6,[[0,0,0,4,1,4,2,3,2,0,2,3,3,4,4,3,4,0]]],[6,[[0,0,0,4,3,4,4,3,4,0]]],[6,[[1,0,3,0,4,1,4,3,3,4,1,4,0,3,0,1,1,0]]],[6,[[0,-2,0,4,3,4,4,3,4,1,3,0,0,0]]],[6,[[4,-2,4,4,1,4,0,3,0,1,1,0,4,0]]],[6,[[0,4,0,0,0,2,1,3,2,4,3,4]]],[6,[[0,0,3,0,4,1,3,2,1,2,0,3,1,4,4,4]]],[5,[[1,5,1,4,0,4,2,4,1,4,1,1,2,0]]],[6,[[0,4,0,1,1,0,4,0,4,4]]],[6,[[0,4,2,0,4,4]]],[6,[[0,4,0,1,1,0,2,1,3,0,4,1,4,4]]],[6,[[0,4,4,0,2,2,4,4,0,0]]],[6,[[0,4,0,1,1,0,4,0,4,-1,3,-2,2,-2],[4,0,4,4]]],[6,[[0,4,4,4,0,0,4,0]]],[5,[[3,6,2,6,1,5,1,4,0,3,1,2,1,1,2,0,3,0]]],[4,[[0,5,0,-1]]],[6,[[0,6,1,6,2,5,2,4,3,3,2,2,2,1,1,0,0,0]]],[6,[[0,2,1,3,3,3,4,4]]],[6,[[0,3,0,0,4,0,4,3,2,5,0,3]]]]};
@@ -162,7 +169,24 @@ function line(x1, y1, x2, y2, c) {
   ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1; ctx.lineCap = 'square';
   ctx.beginPath(); ctx.moveTo(x1 + .5, y1 + .5); ctx.lineTo(x2 + .5, y2 + .5); ctx.stroke();
 }
+// Text face: the 1991 BGI LITT strokes ('bgi') or a modern vector font with the same chamfered, thin look.
+// T cycles through them (remembered). Each vector face is sized so its capitals are about as tall as LITT's.
+const FACES = [{ id: 'Chakra Petch', px: 10.2, dy: 7.3 }, { id: 'bgi' }];   // About: Moderno / Retro (1991 LITT.CHR)
+let faceI = Math.max(0, FACES.findIndex(f => f.id === localStorage.getItem('krc.3dsimul.font')));
+const face = () => FACES[faceI];
+const faceCss = f => `${f.px}px "${f.id}", "Exo 2 Cyrillic", sans-serif`;   // Cyrillic falls through to Exo 2
+function setFace(i) {
+  faceI = (i + FACES.length) % FACES.length; localStorage.setItem('krc.3dsimul.font', face().id);
+  applyLangUI();                                  // Retro shows Srpski for Српски
+}
+if (document.fonts) document.fonts.forEach(f => f.load().catch(() => {}));   // the embedded faces (Latin + Cyrillic), before the first draw
 function outtextxy(x, y, s, c) {             // stroked font, LEFT_TEXT / TOP_TEXT
+  const f = face();
+  if (f.id !== 'bgi') {                      // vector face: baseline where LITT's would be
+    ctx.font = faceCss(f); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.fillStyle = PAL[c]; ctx.fillText(String(s), x, y + f.dy);
+    return;
+  }
   ctx.strokeStyle = PAL[c]; ctx.lineWidth = 1; ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
   ctx.beginPath();
   for (const ch of String(s)) {
@@ -176,7 +200,11 @@ function outtextxy(x, y, s, c) {             // stroked font, LEFT_TEXT / TOP_TE
   }
   ctx.stroke();
 }
-const textW = s => [...String(s)].reduce((w, ch) => w + ((FONT.g[ch.charCodeAt(0) - FONT.first] || [6])[0]), 0);
+const textW = s => {
+  const f = face();
+  if (f.id !== 'bgi') { ctx.save(); ctx.font = faceCss(f); const w = ctx.measureText(String(s)).width; ctx.restore(); return w; }
+  return [...String(s)].reduce((w, ch) => w + ((FONT.g[ch.charCodeAt(0) - FONT.first] || [6])[0]), 0);
+};
 function fillellipse(x, y, rx, ry, fill, outline) {
   if (rx < 1 || ry < 1) { box(x - rx, y - ry, x + rx, y + ry, outline); return; }
   ctx.beginPath(); ctx.ellipse(x + .5, y + .5, rx, ry, 0, 0, Math.PI * 2);
@@ -195,15 +223,17 @@ const trunc = Math.trunc;
 // Serbian is written without diacritics, like the 1991 program (the BGI font is plain ASCII).
 const TXT = {
   sr: {
-    menu: ['3Dsimul', 'Podesavanje', 'Simulacija', 'Kraj'],
-    title: 'Simulacija Braunovog kretanja', link: 'Simulirani prostor', lang: 'Srpski',
+    menu: ['O programu', '3Dsimul', 'Podesavanje', 'Start', 'Kraj'], pauseItem: 'Pauza',
+    title: 'Simulacija Braunovog kretanja', link: 'Simulirani prostor', lang: 'Srpski', styles: ['Moderno', 'Retro'], eye: 'oko',
     setTitle: 'PODESAVANJE:', count: 'Broj molekula: ', bad: 'Los unos',
     labels: ['Temperatura (K):', 'Pritisak (kPa):', 'Korak vremena (fs):', 'Sirina ekrana (pm):',
-             'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Povratak u meni:'],
+             'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Ugao pogleda (stepeni):', 'Dubina pogleda (pm):', 'Povratak u meni:'],
     pause: 'PAUZA', replay: 'SUDAR  usporeno ', space: 'SIMULIRANI PROSTOR', back: 'zadnji zid ',
     front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ', spaceExit: 'Vuci: okreni - Tekst: levo/desno - Dodir: nazad',
+    sure: 'Da li ste sigurni?', yes: 'Da', no: 'Ne',
     newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
-    hint: 'Dodir, razmak ili Simulacija: pauza · D: parametri gasa · Esc: nazad u meni',
+    perfMol: 'molekula', perfStep: 'ms/korak',
+    keys: ['Razmak: start/pauza   D: panel gasa   R: ponovo', 'U: usporeno   Z: zvuk   F: ceo ekran', 'L: jezik   Strelice, Enter: meni   Esc: nazad'],
     play: 'Nastavi (razmak)', pauseT: 'Pauza (razmak)', soundOn: 'Zvuk sudara: ukljucen (Z)', soundOff: 'Zvuk sudara: iskljucen (Z)',
     replayOn: 'Usporeni snimak sudara: ukljucen (U)', replayOff: 'Usporeni snimak sudara: iskljucen (U)',
     reset: 'Simulacija iz pocetka (R)', full: 'Ceo ekran (F)', sound: 'Zvuk (Z)', gauge: 'Parametri gasa (D)',
@@ -212,26 +242,58 @@ const TXT = {
       'Braunovo kretanje je nasumicno kretanje sitnih cestica u gasu ili tecnosti. Robert Braun ga je 1827. godine video pod mikroskopom, kod zrnaca polena u vodi.',
       'Cestica se trese jer je sa svih strana neprestano udaraju molekuli koji se haoticno krecu. Ajnstajn je to 1905. objasnio i time pokazao da molekuli zaista postoje.',
       'Ovde gledamo same molekule gasa. Svaka kugla je jedan molekul (podrazumevano vodonik, H2) u svom kinetickom precniku od 290 pm.',
-      'Molekul leti pravo dok ne udari u drugi molekul ili u zid. Sudari su elasticni: ukupni impuls i kineticka energija ostaju isti.',
+      'Molekul leti pravo dok ne udari u drugi molekul ili dok ne izadje iz prostora. Zidova nema: kad jedan molekul izadje, drugi udje kroz neku od strana, pa broj molekula ostaje isti. Sudari su elasticni: ukupni impuls i kineticka energija ostaju isti.',
       'Ekran je prednji zid prostora, a zadnji zid je mnogo veci: prostor je zarubljena piramida sa vrhom u oku posmatraca. Zato su dalji molekuli manji.',
       'Prostor je deo veceg gasa: kroz bocne zidove molekuli izlaze i ulaze, a novi dobijaju brzine po Maksvelovoj raspodeli za zadatu temperaturu.',
       'Broj molekula sledi iz jednacine idealnog gasa, N = PV/kT. Jedan korak traje nekoliko desetina femtosekundi, pa je sve oko 10^12 puta usporeno.',
       'Panel D meri brzinu, temperaturu i pritisak iz samog kretanja molekula. Pritisak sadrzi i doprinos sudara izmedju molekula.',
       'Temperatura, brzina i pritisak mogu da se menjaju interaktivno: u panelu D povucite stubic gore ili dole. Sto je temperatura veca, boja se menja prema crvenoj, a sto je manja, molekuli su plavlji.',
-      'U Podesavanju moze da se promeni relativna molekulska masa (npr. 4 za helijum, 28 za azot), precnik molekula i sirina ekrana u pikometrima.',
-      'Svaki sudar se prikazuje i usporeno (dugme U), a ovaj prikaz pokazuje ceo simulirani prostor spolja.',
+      'U Podesavanju moze da se promeni relativna molekulska masa (npr. 4 za helijum, 28 za azot), precnik molekula, kao i ugao i dubinu pogleda.',
+      'Na svake 3 sekunde jedan sudar se prikazuje uvelicano i usporeno (dugme U), a ovaj prikaz pokazuje ceo simulirani prostor spolja.',
+    ],
+  },
+  'sr-Cyrl': {                          // Srpski cirilica: Moderno only (LITT.CHR has no Cyrillic), Retro shows Srpski
+    menu: ['О програму', '3Dsimul', 'Подешавање', 'Старт', 'Крај'], pauseItem: 'Пауза',
+    title: 'Симулација Брауновог кретања', link: 'Симулирани простор', lang: 'Српски', styles: ['Модерно', 'Ретро'], eye: 'око', byline: 'Програм написао Зоран Димитријевић',
+    setTitle: 'ПОДЕШАВАЊЕ:', count: 'Број молекула: ', bad: 'Лош унос',
+    labels: ['Температура (K):', 'Притисак (kPa):', 'Корак времена (fs):', 'Ширина екрана (pm):',
+             'Релативна молекулска маса:', 'Пречник молекула (pm):', 'Угао погледа (степени):', 'Дубина погледа (pm):', 'Повратак у мени:'],
+    pause: 'ПАУЗА', replay: 'СУДАР  успорено ', space: 'СИМУЛИРАНИ ПРОСТОР', back: 'задњи зид ',
+    front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ', spaceExit: 'Вуци: окрени - Текст: лево/десно - Додир: назад',
+    sure: 'Да ли сте сигурни?', yes: 'Да', no: 'Не',
+    newSet: 'Нова подешавања: симулација почиње из почетка', dos: 'Додир или било који тастер: поново покрени 3DSIMUL',
+    perfMol: 'молекула', perfStep: 'ms/корак',
+    keys: ['Размак: старт/пауза   D: панел гаса   R: поново', 'U: успорено   Z: звук   F: цео екран', 'L: језик   Стрелице, Enter: мени   Esc: назад'],
+    play: 'Настави (размак)', pauseT: 'Пауза (размак)', soundOn: 'Звук судара: укључен (Z)', soundOff: 'Звук судара: искључен (Z)',
+    replayOn: 'Успорени снимак судара: укључен (U)', replayOff: 'Успорени снимак судара: искључен (U)',
+    reset: 'Симулација из почетка (R)', full: 'Цео екран (F)', sound: 'Звук (Z)', gauge: 'Параметри гаса (D)',
+    subs: [
+      '3Dsimul је направљен 1991. године као семинарски рад из физике Зорана Димитријевића у Истраживачкој станици Петница, близу Ваљева у Србији. Било је то у време када је Југославија почињала да се распада. Задатак је био да се визуализује Брауново кретање, а семинар је трајао недељу дана.',
+      'Брауново кретање је насумично кретање ситних честица у гасу или течности. Роберт Браун га је 1827. године видео под микроскопом, код зрнаца полена у води.',
+      'Честица се тресе јер је са свих страна непрестано ударају молекули који се хаотично крећу. Ајнштајн је то 1905. објаснио и тиме показао да молекули заиста постоје.',
+      'Овде гледамо саме молекуле гаса. Свака кугла је један молекул (подразумевано водоник, H2) у свом кинетичком пречнику од 290 pm.',
+      'Молекул лети право док не удари у други молекул или док не изађе из простора. Зидова нема: кад један молекул изађе, други уђе кроз неку од страна, па број молекула остаје исти. Судари су еластични: укупни импулс и кинетичка енергија остају исти.',
+      'Екран је предњи зид простора, а задњи зид је много већи: простор је зарубљена пирамида са врхом у оку посматрача. Зато су даљи молекули мањи.',
+      'Простор је део већег гаса: кроз бочне зидове молекули излазе и улазе, а нови добијају брзине по Максвеловој расподели за задату температуру.',
+      'Број молекула следи из једначине идеалног гаса, N = PV/kT. Један корак траје неколико десетина фемтосекунди, па је све око 10^12 пута успорено.',
+      'Панел D мери брзину, температуру и притисак из самог кретања молекула. Притисак садржи и допринос судара између молекула.',
+      'Температура, брзина и притисак могу да се мењају интерактивно: у панелу D повуците стубић горе или доле. Што је температура већа, боја се мења према црвеној, а што је мања, молекули су плављи.',
+      'У Подешавању може да се промени релативна молекулска маса (нпр. 4 за хелијум, 28 за азот), пречник молекула, као и угао и дубину погледа.',
+      'На сваке 3 секунде један судар се приказује увеличано и успорено (дугме U), а овај приказ показује цео симулирани простор споља.',
     ],
   },
   en: {
-    menu: ['3Dsimul', 'Settings', 'Simulation', 'Quit'],
-    title: 'Simulation of Brownian Motion', link: 'Simulated space', lang: 'English',
+    menu: ['About', '3Dsimul', 'Settings', 'Start', 'Quit'], pauseItem: 'Pause',
+    title: 'Simulation of Brownian Motion', link: 'Simulated space', lang: 'English', styles: ['Modern', 'Retro'], eye: 'eye',
     setTitle: 'SETTINGS:', count: 'Molecules: ', bad: 'Bad input',
     labels: ['Temperature (K):', 'Pressure (kPa):', 'Time step (fs):', 'Screen width (pm):',
-             'Relative molecular mass:', 'Molecule diameter (pm):', 'Back to menu:'],
+             'Relative molecular mass:', 'Molecule diameter (pm):', 'View angle (degrees):', 'View depth (pm):', 'Back to menu:'],
     pause: 'PAUSE', replay: 'COLLISION  slowed ', space: 'SIMULATED SPACE', back: 'back wall ',
     front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ', spaceExit: 'Drag: turn - Text: left/right - Tap: back',
+    sure: 'Are you sure?', yes: 'Yes', no: 'No',
     newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
-    hint: 'Tap, Space or Simulation: pause · D: gas parameters · Esc: back to menu',
+    perfMol: 'molecules', perfStep: 'ms/step',
+    keys: ['Space: start/pause   D: gas panel   R: restart', 'U: slow motion   Z: sound   F: full screen', 'L: language   Arrows, Enter: menu   Esc: back'],
     play: 'Continue (Space)', pauseT: 'Pause (Space)', soundOn: 'Collision sound: on (Z)', soundOff: 'Collision sound: off (Z)',
     replayOn: 'Slow-motion collision replay: on (U)', replayOff: 'Slow-motion collision replay: off (U)',
     reset: 'Restart the simulation (R)', full: 'Full screen (F)', sound: 'Sound (Z)', gauge: 'Gas parameters (D)',
@@ -240,20 +302,31 @@ const TXT = {
       'Brownian motion is the random movement of small particles in a gas or a liquid. Robert Brown saw it in 1827 under a microscope, in pollen grains in water.',
       'A particle jiggles because molecules in chaotic motion keep hitting it from all sides. Einstein explained this in 1905, showing that molecules are real.',
       'Here we watch the gas molecules themselves. Each ball is one molecule (hydrogen, H2, by default) at its kinetic diameter of 290 pm.',
-      'A molecule flies straight until it hits another molecule or a wall. Collisions are elastic: total momentum and kinetic energy stay the same.',
+      'A molecule flies straight until it hits another molecule or leaves the space. There are no walls: when a molecule leaves, another one enters through one of the faces, so the number of molecules stays the same. Collisions are elastic: total momentum and kinetic energy stay the same.',
       'The screen is the front wall of the space, and the back wall is much larger: the space is a truncated pyramid with its tip in the eye. That is why distant molecules look smaller.',
       'The space is part of a larger gas: molecules leave and enter through the side walls, and new ones get speeds from the Maxwell distribution for the set temperature.',
       'The number of molecules follows from the ideal gas law, N = PV/kT. One step lasts a few tens of femtoseconds, so everything is slowed down about 10^12 times.',
       'The D panel measures speed, temperature and pressure from the motion of the molecules. The pressure includes the contribution of collisions between molecules.',
       'Temperature, speed and pressure can be changed interactively: drag a bar in the D panel up or down. The hotter the gas, the more the colour turns to red; the colder it is, the bluer the molecules.',
-      'In Settings you can change the relative molecular mass (e.g. 4 for helium, 28 for nitrogen), the molecule diameter and the screen width in picometres.',
-      'Every collision is also replayed in slow motion (U button), and this view shows the whole simulated space from outside.',
+      'In Settings you can change the relative molecular mass (e.g. 4 for helium, 28 for nitrogen), the molecule diameter, and the view angle and depth.',
+      'Every 3 seconds one collision is replayed zoomed in and in slow motion (U button), and this view shows the whole simulated space from outside.',
     ],
   },
 };
-let lang = localStorage.getItem('krc.3dsimul.lang') || (/^(sr|hr|bs|sh|cnr|sl|mk)\b/i.test(navigator.language || '') ? 'sr' : 'en');
+// Default from the phone's locale (Zoran, 2026-12-07), i.e. its language setting, not where the phone is:
+// Serbian in Latin script (sr-Latn, sr-Latn-RS) -> Srpski, any other Serbian (sr, sr-RS, sr-Cyrl) -> Српски,
+// every other language -> English. Moderno is the default font everywhere.
+function defaultLang() {
+  const loc = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  if (!/^sr\b/i.test(loc)) return 'en';
+  return /-Latn\b/i.test(loc) ? 'sr' : 'sr-Cyrl';
+}
+let lang = localStorage.getItem('krc.3dsimul.lang') || defaultLang();
 if (!TXT[lang]) lang = 'en';
-const L = () => TXT[lang];
+// Retro (BGI LITT.CHR) has no Cyrillic: there the choice is Srpski / English, and Српски shows as Srpski
+const uiLang = () => (lang === 'sr-Cyrl' && face().id === 'bgi') ? 'sr' : lang;
+const langs = () => face().id === 'bgi' ? ['sr', 'en'] : ['sr', 'sr-Cyrl', 'en'];
+const L = () => TXT[uiLang()];
 
 // ---------------------------------------------------------------- program state (globals of 3dsimul.c)
 let R = 100;
@@ -270,27 +343,54 @@ let brmol = 60, brm = 0, xmax = 6400, ymax = 3480, zmax = 2500, zin = 2500, Mr =
 // Two box sizes: the window one (xmaxReg x ymaxReg, far wall for the 640 x 350 screen) and the full-screen one,
 // the same box stretched with the screen: xmax = xmaxReg * SW / 640, ymax = ymaxReg * SH / 350. Neither is edited
 // any more: Podesavanje sets the scale (screen width in pm) instead.
-let xmaxReg = 6400, ymaxReg = 3480;
+let xmaxReg = 6400, ymaxReg = 3480;   // 1991 far wall (no longer used for the box: see geom())
+// View (Podesavanje, Zoran 2026-12-07): the angle of view across the larger side of the screen, and how far
+// the space reaches behind the screen. The defaults reproduce the 1991 box: far wall ~10x the screen (a ~98
+// degree wide-angle view, eye ~280 units in front of the screen) and depth 2500 units (7250 pm).
+let fovDeg = 98, depthPm = 7250;
+// Near wall (the screen) in world units: SW wide and as tall as the viewport's shape, so that x and y have
+// the same scale on screen (it used to be SH tall, squeezed into the shorter viewport by ~6%).
+let NW = 640, NH = 329;
+function geom() {
+  NW = SW; NH = SW * VH / VW;
+  zin = depthPm * 1e-12 / unitM();
+  const e = (Math.max(NW, NH) / 2) / Math.tan(fovDeg * Math.PI / 360);   // eye in front of the screen
+  const k = 1 + zin / e;                         // far wall / near wall
+  xmax = NW * k; ymax = NH * k;
+}
 let brzmol = 30, pr = 1;
 let Vsr = 0, T = 0, P = 0, simTime = 0, vir = 0, statsN = 0;   // measured: m/s, K, Pa, s
 const unitM = () => scrPm * 1e-12 / 640;                          // metres per world unit
 const massKg = () => Mr * 1e-3 / NA;
-const volUnits = () => { const a = xmax * ymax, b = SW * SH; return zin / 3 * (a + b + Math.sqrt(a * b)); };  // frustum, collision space
+const volUnits = () => { const a = xmax * ymax, b = NW * NH; return zin / 3 * (a + b + Math.sqrt(a * b)); };  // frustum, collision space
 const volM3 = () => volUnits() * unitM() ** 3;
 const nFor = () => Pset * 1e3 * volM3() / (KB * Tset);            // ideal gas: N = PV/kT
 const vrmsSet = () => Math.sqrt(3 * KB * Tset / massKg());
 function derive() {
   R = dpm * 1e-12 / unitM();
+  geom();
   brmol = Math.max(2, Math.round(nFor()));
   brzmol = vrmsSet() * dtfs * 1e-15 / (unitM() * Math.SQRT2);
 }
 derive();
 const M = [];
 function ensureM(n) {                           // no fixed array of 100 any more: grows with the molecule count
-  while (M.length < n + 4) M.push({ x: 0, y: 0, z: 0, Vx: 0, Vy: 0, Vz: 0, px: 0, py: 0, pz: 0, fl: 0, id: M.length, gen: 0 });
+  while (M.length < n + 4) M.push({ x: 0, y: 0, z: 0, Vx: 0, Vy: 0, Vz: 0, px: 0, py: 0, pz: 0, wx: 0, wy: 0, wz: 0, wt: -1, fl: 0, id: M.length, gen: 0 });
 }
 ensureM(100);
-const fresh = m => { m.px = m.x; m.py = m.y; m.pz = m.z; };
+const fresh = m => { m.px = m.x; m.py = m.y; m.pz = m.z; m.wt = -1; };
+// Where a molecule was at its first collision in this step (wx, wy, wz) and when (wt, 0..1 of the step):
+// drawing goes start -> contact -> end instead of the straight start -> end, which cut the corner and
+// turned the bounce before the balls touched.
+let subT = 1;
+function waypoint(m) { if (m.wt < 0) { m.wx = m.x; m.wy = m.y; m.wz = m.z; m.wt = subT; } }
+function lerpPos(m, a) {                         // position drawn at a (0..1) of the current step
+  if (m.wt > 0 && m.wt < 1) {
+    if (a <= m.wt) { const t = a / m.wt; return [m.px + (m.wx - m.px) * t, m.py + (m.wy - m.py) * t, m.pz + (m.wz - m.pz) * t]; }
+    const t = (a - m.wt) / (1 - m.wt); return [m.wx + (m.x - m.wx) * t, m.wy + (m.y - m.wy) * t, m.wz + (m.z - m.wz) * t];
+  }
+  return [m.px + (m.x - m.px) * a, m.py + (m.y - m.py) * a, m.pz + (m.z - m.pz) * a];
+}
 
 const pozF = () => zin / zmax;
 
@@ -306,7 +406,7 @@ let shown = null, win = { v: 0, T: 0, P: 0, n: 0 };
 // ================================================================= physics
 const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 const SIG = Math.sqrt(2 / 3);                    // rms speed sqrt(2), like the original |V|
-function boundsF(z) { const fx = (xmax - SW) / 2 * z / zmax, fy = (ymax - SH) / 2 * z / zmax; return [fx, xmax - fx, fy, ymax - fy]; }
+function boundsF(z) { const fx = (xmax - NW) / 2 * z / zmax, fy = (ymax - NH) / 2 * z / zmax; return [fx, xmax - fx, fy, ymax - fy]; }
 function outsideF(x, y, z) {
   if (z < 0 || z > zmax) return true;
   const b = boundsF(z);
@@ -328,13 +428,13 @@ function overlapsF(m, upto) {
 // Entering velocities are Maxwellian with the normal component flux-weighted (Rayleigh distributed).
 // Geometry is done in collision space, where z is scaled by poz.
 function faces() {
-  const p = pozF(), cx = (xmax - SW) / 2 / zmax, cy = (ymax - SH) / 2 / zmax;
+  const p = pozF(), cx = (xmax - NW) / 2 / zmax, cy = (ymax - NH) / 2 / zmax;
   const L = p * zmax;                                    // depth of the frustum in collision space
   const a = cx / p, b = cy / p;                           // side slopes dx/dzp, dy/dzp
-  const avgH = (ymax + SH) / 2, avgW = (xmax + SW) / 2;
+  const avgH = (ymax + NH) / 2, avgW = (xmax + NW) / 2;
   return [
     { k: 'far', area: xmax * ymax },
-    { k: 'near', area: SW * SH },
+    { k: 'near', area: NW * NH },
     { k: 'left', area: avgH * L * Math.hypot(1, a), s: a },
     { k: 'right', area: avgH * L * Math.hypot(1, a), s: a },
     { k: 'top', area: avgW * L * Math.hypot(1, b), s: b },
@@ -351,14 +451,14 @@ function inflow(m) {
   for (const g of F) { if ((r -= g.area) <= 0) { f = g; break; } }
   let nx = 0, ny = 0, nz = 0;                             // inward unit normal, collision space
   if (f.k === 'far') { m.z = 0; m.x = Math.random() * xmax; m.y = Math.random() * ymax; nz = 1; }
-  else if (f.k === 'near') { m.z = zmax; const b = boundsF(zmax); m.x = b[0] + Math.random() * SW; m.y = b[2] + Math.random() * SH; nz = -1; }
+  else if (f.k === 'near') { m.z = zmax; const b = boundsF(zmax); m.x = b[0] + Math.random() * NW; m.y = b[2] + Math.random() * NH; nz = -1; }
   else if (f.k === 'left' || f.k === 'right') {
-    m.z = zWeighted(ymax, SH); const b = boundsF(m.z);
+    m.z = zWeighted(ymax, NH); const b = boundsF(m.z);
     m.y = b[2] + Math.random() * (b[3] - b[2]);
     const h = Math.hypot(1, f.s);
     if (f.k === 'left') { m.x = b[0]; nx = 1 / h; nz = -f.s / h; } else { m.x = b[1]; nx = -1 / h; nz = -f.s / h; }
   } else {
-    m.z = zWeighted(xmax, SW); const b = boundsF(m.z);
+    m.z = zWeighted(xmax, NW); const b = boundsF(m.z);
     m.x = b[0] + Math.random() * (b[1] - b[0]);
     const h = Math.hypot(1, f.s);
     if (f.k === 'top') { m.y = b[2]; ny = 1 / h; nz = -f.s / h; } else { m.y = b[3]; ny = -1 / h; nz = -f.s / h; }
@@ -399,6 +499,7 @@ function pair(a, b, p) {
   const rel = (a.Vx - b.Vx) * nx + (a.Vy - b.Vy) * ny + (a.Vz - b.Vz) * nz;
   if (rel >= 0) return;                          // already separating
   collide(a, b, -rel);
+  waypoint(a); waypoint(b);
   vir -= rel * d;                                // sum of impulse . separation, for the pressure virial
   a.Vx -= rel * nx; a.Vy -= rel * ny; a.Vz -= rel * nz;
   b.Vx += rel * nx; b.Vy += rel * ny; b.Vz += rel * nz;
@@ -438,6 +539,7 @@ function tickFixed() {
   lastSub = sub;
   for (let k = 0; k < sub; k++) {
     for (let i = 0; i < n; i++) { const m = M[i]; m.x += m.Vx * s; m.y += m.Vy * s; m.z += m.Vz * s / p; }
+    subT = (k + 1) / sub;
     collideAll(n, p);
     for (let i = 0; i < n; i++) if (outsideF(M[i].x, M[i].y, M[i].z)) spawnF(M[i], n);
   }
@@ -460,26 +562,34 @@ function statsFixed() {
 
 // ================================================================= screens (redrawn every frame)
 let state = 'menu';         // menu | desk | settings | sim | dos
-let n0 = 1;                 // selected menu item, 1..4
+let n0 = 1;                 // selected menu item, 1..NM
+const NM = 5;               // O programu | 3Dsimul | Podesavanje | Start/Pauza | Kraj
 let setW = 0;               // selected settings row, 0..OKROW
 let editing = null;         // { value } while the number editor is open
 let losUnos = false;        // "Los unos" (bad input) box waiting for a key
 let dosLines = [];
 
 function okvir() { rectangle(0, 0, SW - 1, SH - MB - 1, LIGHTBLUE); box(0, SH - MB, SW - 1, SH - 1, LIGHTGRAY); }
+// the 4th item is Start, or Pause while the simulation is running
+const menuLabel = i => (i === 3 && state === 'sim' && !paused) ? L().pauseItem : L().menu[i];
 function drawMenu() {
-  const c = SW / 4;
+  const c = SW / NM;
   box(Math.round((n0 - 1) * c), SH - MB, Math.round(n0 * c), SH - 1, LIGHTBLUE);
-  ctx.save(); ctx.translate(0, SH - MB); ctx.scale(U, U);
-  const cu = c / U;                              // each label centred in its quarter
-  for (let i = 0; i < 4; i++) outtextxy(i * cu + (cu - textW(L().menu[i])) / 2, 3, L().menu[i], i === n0 - 1 ? YELLOW : RED);
+  // each label centred in its fifth; on a narrow phone the labels shrink together so the longest still fits
+  let wMax = 0;
+  for (let i = 0; i < NM; i++) wMax = Math.max(wMax, textW(menuLabel(i)));
+  const f = Math.min(1, (c / U - 8) / wMax), su = U * f;
+  ctx.save(); ctx.translate(0, SH - MB + (1 - f) * 5 * U); ctx.scale(su, su);
+  const cu = c / su;
+  for (let i = 0; i < NM; i++) outtextxy(i * cu + (cu - textW(menuLabel(i))) / 2, 3, menuLabel(i), i === n0 - 1 ? YELLOW : RED);
   ctx.restore();
 }
-const LINK_Y = 186, linkX = () => 332 - (textW(L().link) >> 1);
-const onLink = (x, y) => x >= linkX() - 8 && x <= linkX() + textW(L().link) + 8 && y >= LINK_Y - 4 && y <= LINK_Y + 14;
 // language pull-down in the 3Dsimul box, left of OK: closed it shows the current language, open it lists both
-const LANGS = ['sr', 'en'], LD = { x0: 190, x1: 268, y0: 218, h: 15 };
-let langOpen = false;
+const LD = { x0: 190, x1: 268, y0: 218, h: 15 };
+let langOpen = false, fontOpen = false;
+const FD = { x0: 382, x1: 460, y0: LD.y0, h: LD.h };              // font pull-down, mirrors LD around the OK button
+const onBox = (D, x, y) => x >= D.x0 && x <= D.x1 && y >= D.y0 - 2 && y <= D.y0 + D.h + 1;
+const itemAt = (D, open, x, y) => (open && x >= D.x0 && x <= D.x1 && y > D.y0 + D.h) ? Math.floor((y - D.y0 - D.h - 1) / D.h) : -1;
 const onLangBox = (x, y) => x >= LD.x0 && x <= LD.x1 && y >= LD.y0 - 2 && y <= LD.y0 + LD.h + 1;
 const langItemAt = (x, y) => (langOpen && x >= LD.x0 && x <= LD.x1 && y > LD.y0 + LD.h) ? Math.floor((y - LD.y0 - LD.h - 1) / LD.h) : -1;
 function setLang(l) {
@@ -487,27 +597,41 @@ function setLang(l) {
   applyLangUI();
 }
 function drawDesk() {
-  box(175, 100, 490, 241, LIGHTGRAY);
-  rectangle(175, 100, 490, 241, LIGHTBLUE);
+  box(175, 100, 490, DESK_Y1, LIGHTGRAY);
+  rectangle(175, 100, 490, DESK_Y1, LIGHTBLUE);
+  if (KEYS_IN_ABOUT) {
+    line(185, 241, 480, 241, LIGHTBLUE);
+    L().keys.forEach((k, i) => {
+      if (window.AndroidApp) k = k.replace(/ +F: .+?(?= {3}|$)/, '');
+      outtextxy(332 - (textW(k) >> 1), 248 + 13 * i, k, RED);
+    });
+  }
   outtextxy(332 - (textW(L().title) >> 1), 125, L().title, LIGHTBLUE);
-  outtextxy(225, 150, 'Program by Zoran Dimitrijevic, K R C', LIGHTBLUE);
-  box(392, 152, 392, 152, LIGHTBLUE); box(391, 153, 391, 153, LIGHTBLUE);   // the accent: Dimitrijevic -> c'
-  outtextxy(300, 170, '(c) 1991.', LIGHTBLUE);
-  const lx = linkX();
-  outtextxy(lx, LINK_Y, L().link, LIGHTBLUE);                    // link: opens the side view of the box
-  line(lx, LINK_Y + 10, lx + textW(L().link) - 2, LINK_Y + 10, LIGHTBLUE);
-  outtextxy(230, 202, '(c) 2026 Fixed by Claude and Zoran.', LIGHTBLUE);
+  if (face().id === 'bgi') {                     // the 1991 layout, LITT.CHR has no c' so the accent is two pixels
+    outtextxy(225, 150, 'Program by Zoran Dimitrijevic, K R C', LIGHTBLUE);
+    box(392, 152, 392, 152, LIGHTBLUE); box(391, 153, 391, 153, LIGHTBLUE);   // the accent: Dimitrijevic -> c'
+    outtextxy(300, 170, '(c) 1991.', LIGHTBLUE);
+    outtextxy(230, 192, '(c) 2026 Fixed by Claude and Zoran.', LIGHTBLUE);
+  } else {                                       // vector fonts: centred, with a real \u0107
+    for (const [y, s] of [[150, L().byline || 'Program by Zoran Dimitrijevi\u0107, K R C'], [170, '(c) 1991.'],
+                          [192, '(c) 2026 Fixed by Claude and Zoran.']])
+      outtextxy(332 - (textW(s) >> 1), y, s, LIGHTBLUE);
+  }
   box(315, 219, 335, 232, LIGHTBLUE);
-  outtextxy(320, 221, 'OK', YELLOW);
-  // language pull-down
-  box(LD.x0, LD.y0, LD.x1, LD.y0 + LD.h, BLACK); rectangle(LD.x0, LD.y0, LD.x1, LD.y0 + LD.h, LIGHTBLUE);
-  outtextxy(LD.x0 + 5, LD.y0 + 3, L().lang, YELLOW);
-  const ax = LD.x1 - 11, ay = LD.y0 + 6;                          // the arrow
+  outtextxy(325 - (textW('OK') >> 1), 221, 'OK', YELLOW);
+  // language pull-down left of OK, font style (Moderno / Retro) right of it
+  drawPull(LD, langOpen, langs().map(l => TXT[l].lang), langs().indexOf(uiLang()));
+  drawPull(FD, fontOpen, L().styles, faceI);
+}
+function drawPull(D, open, names, cur) {
+  box(D.x0, D.y0, D.x1, D.y0 + D.h, BLACK); rectangle(D.x0, D.y0, D.x1, D.y0 + D.h, LIGHTBLUE);
+  outtextxy(D.x0 + 5, D.y0 + 3, names[cur], YELLOW);
+  const ax = D.x1 - 11, ay = D.y0 + 6;                            // the arrow
   for (let i = 0; i < 4; i++) line(ax + i, ay + i, ax + 6 - i, ay + i, LIGHTBLUE);
-  if (langOpen) LANGS.forEach((l, i) => {
-    const y = LD.y0 + LD.h * (i + 1) + 1;
-    box(LD.x0, y, LD.x1, y + LD.h - 1, l === lang ? LIGHTBLUE : BLACK); rectangle(LD.x0, y, LD.x1, y + LD.h - 1, LIGHTBLUE);
-    outtextxy(LD.x0 + 5, y + 3, TXT[l].lang, l === lang ? YELLOW : LIGHTGRAY);
+  if (open) names.forEach((n, i) => {
+    const y = D.y0 + D.h * (i + 1) + 1;
+    box(D.x0, y, D.x1, y + D.h - 1, i === cur ? LIGHTBLUE : BLACK); rectangle(D.x0, y, D.x1, y + D.h - 1, LIGHTBLUE);
+    outtextxy(D.x0 + 5, y + 3, n, i === cur ? YELLOW : LIGHTGRAY);
   });
 }
 // "Simulirani prostor": the simulated space seen from outside, turning and slowly rolling. The frustum (far wall
@@ -516,7 +640,7 @@ function drawDesk() {
 function drawSpace() {
   box(1, 1, VW, VH, BLACK);
   const p = pozF(), D = zin;                                    // collision-space depth of the box
-  const XAf = (xmax - SW) / 2;
+  const XAf = (xmax - NW) / 2;
   const eyeZ = XAf > 0 ? zmax * (xmax / 2) / XAf * p : D * 1.2;  // where the side planes meet
   const ez = Math.min(eyeZ, D * 3), cx = xmax / 2, cy = ymax / 2, cz = ez / 2;
   // a full turn about the vertical every ~14 s, and a slower one about the box's own z axis (~50 s)
@@ -538,7 +662,7 @@ function drawSpace() {
   const land = VW > 1.5 * VH, TU = land ? Math.max(1, U * 0.75) : U;
   const nm = v => fmt(v * unitM() * 1e9, 1) + ' nm';
   const hdr = [[L().space, YELLOW], [L().back + nm(xmax) + ' x ' + nm(ymax), RED],
-               [L().front + nm(SW) + ' x ' + nm(SH), YELLOW], [L().depth + nm(zin) + '   ' + L().mols + Math.min(brmol, brm), RED]];
+               [L().front + nm(NW) + ' x ' + nm(NH), YELLOW], [L().depth + nm(zin) + '   ' + L().mols + Math.min(brmol, brm), RED]];
   let k, ox, oy;
   if (land) {
     const sw = Math.min(VW / TU - 20, 600);
@@ -576,7 +700,7 @@ function drawSpace() {
   }
   for (let i = 0; i < 4; i++) { seg(far[i], far[(i + 1) % 4], LIGHTBLUE); seg(near[i], near[(i + 1) % 4], YELLOW); seg(far[i], near[i], LIGHTBLUE); }
   box(eye[0] - 1, eye[1] - 1, eye[0] + 1, eye[1] + 1, YELLOW);
-  outtextxy(eye[0] - 24, eye[1] - 3, lang === 'en' ? 'eye' : 'oko', YELLOW);
+  outtextxy(eye[0] - 24, eye[1] - 3, L().eye, YELLOW);
   ctx.restore();
 }
 
@@ -589,6 +713,16 @@ function openSpace() {
   state = 'space'; subI = 0; subT0 = performance.now();
   spin.auto = true; spin.t0 = performance.now(); spin.pitch = 0.32;
 }
+// a bottom-bar tap while About or 3Dsimul is open: close it and go to that item instead
+function barFromWindow(k) {
+  langOpen = fontOpen = false;
+  const wasSim = overSim, open = { desk: 1, space: 2, settings: 3 }[state];   // tapping the open window's own item just closes it
+  closeDialog();
+  if (k === open) return;
+  if (wasSim) { if (k === 4) setPaused(false); else if (k === 5) quit(); else openFromSim(k); }
+  else { n0 = k; activate(); }
+}
+function closeSpace() { closeDialog(); }
 function subStep(d) {
   const n = L().subs.length;
   subI = (subI + d + n) % n; subT0 = performance.now();
@@ -628,22 +762,32 @@ function drawSubtitles(w, yb, su) {
 }
 
 function settingsValues() {
-  return [Math.round(Tset), Math.round(Pset), dtfs, Math.round(scrPm * SW / 640), Mr, dpm, ' OK'].map(String);
+  return [Math.round(Tset), Math.round(Pset), dtfs, Math.round(scrPm * SW / 640), Mr, dpm, Math.round(fovDeg), Math.round(depthPm), ' OK'].map(String);
 }
-const OKROW = 6;
+const FIXROW = 3;   // Sirina ekrana: shown, not editable (the view resets it anyway)
+const OKROW = 8, OKB = { x0: 170, x1: 230 };   // the OK button, centred in the dialog
 const cellY = j => 99 + 20 * j;                 // top of a settings value cell
 let settingsBr = null;
 function drawSettings() {
-  box(100, 50, 305, 265, LIGHTGRAY);
-  rectangle(100, 50, 305, 265, LIGHTBLUE);
+  box(100, 50, 305, 305, LIGHTGRAY);
+  rectangle(100, 50, 305, 305, LIGHTBLUE);
   box(120, 60, 280, 80, YELLOW);
   rectangle(120, 60, 280, 80, LIGHTBLUE);
   outtextxy(200 - (textW(L().setTitle) >> 1), 64, L().setTitle, LIGHTBLUE);
-  for (let j = 0; j <= OKROW; j++) outtextxy(110, 100 + 20 * j, L().labels[j], LIGHTBLUE);
-  for (let j = 0; j <= OKROW; j++) outtextxy(265, 100 + 20 * j, settingsBr[j], LIGHTBLUE);
-  box(260, cellY(setW), 300, cellY(setW) + 15, LIGHTBLUE);
-  outtextxy(265, 100 + 20 * setW, settingsBr[setW], YELLOW);
-  outtextxy(110, 244, L().count + brmol, RED);
+  for (let j = 0; j < OKROW; j++) outtextxy(110, 100 + 20 * j, L().labels[j], j === FIXROW ? DARKGRAY : LIGHTBLUE);
+  for (let j = 0; j < OKROW; j++) outtextxy(265, 100 + 20 * j, settingsBr[j], j === FIXROW ? DARKGRAY : LIGHTBLUE);
+  if (setW < OKROW) {
+    box(260, cellY(setW), 300, cellY(setW) + 15, LIGHTBLUE);
+    outtextxy(265, 100 + 20 * setW, settingsBr[setW], YELLOW);
+  }
+  // the last row is an OK button: yellow OK on blue, with a raised edge; outlined in yellow when selected
+  const bx0 = OKB.x0, bx1 = OKB.x1, by0 = cellY(OKROW) - 1, by1 = by0 + 17;
+  box(bx0, by0, bx1, by1, BLUE);
+  line(bx0, by0, bx1, by0, LIGHTBLUE); line(bx0, by0, bx0, by1, LIGHTBLUE);
+  line(bx0 + 1, by1, bx1, by1, BLACK); line(bx1, by0 + 1, bx1, by1, BLACK);
+  outtextxy((bx0 + bx1) / 2 - (textW('OK') >> 1), by0 + 3, 'OK', YELLOW);
+  if (setW === OKROW) rectangle(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2, YELLOW);
+  outtextxy(110, 284, L().count + brmol, RED);
   if (editing) {                                // the number editor opens over the selected value
     const y = cellY(setW) - 1;
     box(256, y, 302, y + 17, BLACK);
@@ -747,18 +891,22 @@ function setSound(on, init) {
 // While on, every step's world is kept in a ring buffer (position + respawn generation of every molecule,
 // plus which molecules collided in that step). When a collision happens the simulation runs RB_AFTER more
 // steps at once into the buffer, then the view zooms in on the collision, plays the RB_BEFORE + RB_AFTER
-// steps around it slowly, showing every molecule in that piece of space (within RB_SLAB of the collision in
-// depth) and zooms back out. Every collision gets its replay: the ones in the same step or in the steps
-// already run ahead are replayed next, one after another, before the live simulation carries on.
+// steps around it slowly, showing every molecule in that piece of space (within RB_SLICE R of the collision along the view, in
+// depth) and zooms back out. At most one replay every 3 s of live simulation (Zoran, 2026-12-07; it used to
+// replay every collision back to back): the largest collision on screen in its step is the one shown.
 const RB_BEFORE = 8, RB_AFTER = 10, RB_RATE = 3.5;           // steps shown per second during replay (live: 20)
-const RB_ZOOM_S = 0.8, RB_SLAB = 6 * R;
+const RB_ZOOM_S = 0.8, RB_COOLDOWN = 3000;
+// zoomed in, the colliding balls are ~RB_BALL px in radius (640-wide screen; was 34) and only molecules within
+// RB_SLICE diameters of the collision along the view are shown (was 6)
+const RB_BALL = 64, RB_SLICE = 4;
 let replayOn = localStorage.getItem('krc.3dsimul.replay') === 'on';
-let ring = [], replay = null;
+let ring = [], replay = null, lastReplayEnd = -1e9;
 function worldSnap() {
-  const n = Math.min(brmol, brm), ids = new Int32Array(n), pos = new Float32Array(n * 4);
+  const n = Math.min(brmol, brm), ids = new Int32Array(n), pos = new Float32Array(n * 8);
   for (let i = 0; i < n; i++) {
-    const m = M[i]; ids[i] = m.id;
-    pos[i * 4] = m.x; pos[i * 4 + 1] = m.y; pos[i * 4 + 2] = m.z; pos[i * 4 + 3] = m.gen;
+    const m = M[i], o = i * 8; ids[i] = m.id;
+    pos[o] = m.x; pos[o + 1] = m.y; pos[o + 2] = m.z; pos[o + 3] = m.gen;
+    pos[o + 4] = m.wx; pos[o + 5] = m.wy; pos[o + 6] = m.wz; pos[o + 7] = m.wt;   // contact point of this step
   }
   return { ids, pos, hits: [] };
 }
@@ -769,16 +917,44 @@ function record(stepHits) {
   if (ring.length > RB_BEFORE + 1) ring.shift();
   return f;
 }
+// The replay camera at zoom phase k (0 = the normal view, 1 = zoomed on the collision r.hit). Collision space
+// (x, y, p*z); the eye is where the frustum's sides meet, in front of the screen. At k = 0 this is exactly the
+// normal projection (proj). Returns, for a point and a sphere radius: screen x, y, radius, distance along the
+// view, and the signed distance from the collision along the view (for the slice).
+function viewCam(k, r) {
+  const p = pozF(), XAf = (xmax - NW) / 2;
+  const E = [xmax / 2, ymax / 2, p * zmax * xmax / (2 * XAf)];
+  const f0 = (VW / NW) * (E[2] - p * zmax);
+  const H = [r.hit.x, r.hit.y, p * r.hit.z], T = [H[0] - E[0], H[1] - E[1], H[2] - E[2]];
+  const tl = Math.hypot(...T), Ft = T.map(v => v / tl);
+  let F = [Ft[0] * k, Ft[1] * k, -(1 - k) + Ft[2] * k]; const fl = Math.hypot(...F); F = F.map(v => v / fl);
+  let Rt = [-F[2], 0, F[0]]; const rl = Math.hypot(...Rt); Rt = Rt.map(v => v / rl);   // F x (0,1,0)
+  const D = [Rt[1] * F[2] - Rt[2] * F[1], Rt[2] * F[0] - Rt[0] * F[2], Rt[0] * F[1] - Rt[1] * F[0]];
+  const f = f0 * (1 + (r.zoom - 1) * k), cx = VW / 2, cy = VH / 2;
+  return (x, y, z, hr) => {
+    const v = [x - E[0], y - E[1], p * z - E[2]];
+    const zc = v[0] * F[0] + v[1] * F[1] + v[2] * F[2];
+    if (zc < hr) return null;
+    const xc = v[0] * Rt[0] + v[1] * Rt[1] + v[2] * Rt[2], yc = v[0] * D[0] + v[1] * D[1] + v[2] * D[2];
+    const d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    const rs = f * hr * ((1 - k) / zc + k / Math.sqrt(Math.max(d2 - hr * hr, 1e-6)));
+    const along = (p * z - H[2]) * Ft[2] + (x - H[0]) * Ft[0] + (y - H[1]) * Ft[1];
+    return [cx + f * xc / zc, cy + f * yc / zc, rs, zc, along];
+  };
+}
 // screen position (logical viewport px) and radius of a world point, same projection as drawSim
 function proj(x, y, z) {
-  const XAf = (xmax - SW) / 2, YAf = (ymax - SH) / 2;
+  const XAf = (xmax - NW) / 2, YAf = (ymax - NH) / 2;
   const W = xmax - 2 * z * XAf / zmax, H = ymax - 2 * z * YAf / zmax;
   return [(x - z * XAf / zmax) * VW / W, (y - z * YAf / zmax) * VH / H, (R / 2) * VW / W];
 }
 function maybeReplay(stepHits) {
   if (!replayOn || replay || !stepHits.length || ring.length < RB_BEFORE + 1) return;
+  if (performance.now() - lastReplayEnd < RB_COOLDOWN) return;
+  let hi = 0, bestR = -1;                        // the largest (nearest) collision of this step
+  stepHits.forEach((h, i) => { const r = proj(h.x, h.y, h.z)[2]; if (r > bestR) { bestR = r; hi = i; } });
   const frames = ring.slice();
-  startReplay(frames, frames.length - 1, 0);     // the collision step is the last one recorded
+  startReplay(frames, frames.length - 1, hi);    // the collision step is the last one recorded
 }
 // replay hit number hi of frames[at]; frames[at - RB_BEFORE ..] are the steps before it
 function startReplay(frames, at, hi) {
@@ -791,15 +967,11 @@ function startReplay(frames, at, hi) {
   for (let i = 0; i < brm; i++) fresh(M[i]);
   const hit = frames[at].hits[hi];
   const [cx, cy, cr] = proj(hit.x, hit.y, hit.z);
-  replay = { frames, at, hi, hit, cx, cy, zoom: Math.max(1.5, Math.min(24, 34 / cr)), clock: 0, played: -1 };
+  replay = { frames, at, hi, hit, cx, cy, zoom: Math.max(1.5, Math.min(48, RB_BALL / cr)), clock: 0, played: -1 };
 }
 function endReplay() {
   const r = replay;
-  replay = null; simAcc = 0;
-  // next collision: another one in the same step, else the first one in the steps already run ahead
-  let at = r.at, hi = r.hi + 1;
-  while (at < r.frames.length && hi >= r.frames[at].hits.length) { at++; hi = 0; }
-  if (replayOn && at < r.frames.length) { startReplay(r.frames, at, hi); return; }
+  replay = null; simAcc = 0; lastReplayEnd = performance.now();
   ring = r.frames.slice(-(RB_BEFORE + 1));       // the live run continues from the last replayed step
 }
 function replayPhase() {                          // -> [k zoom 0..1, t replay time in steps]
@@ -821,7 +993,14 @@ function advanceReplay(dt) {
     replay.played++;
     const f = replay.frames[replay.played];
     if (!f || !soundOn || !actx || actx.state !== 'running') continue;
-    for (const h of f.hits) if (h === replay.hit || Math.abs(h.z - replay.hit.z) < RB_SLAB) click(0, 1, h.s, 0.55);
+    // only collisions that are seen in the zoomed view: in its slice of space and inside the picture
+    // (same test as drawReplay, with the fully zoomed camera), panned by where they are on screen
+    const cam = viewCam(1, replay), hr = R / 2;
+    for (const h of f.hits) {
+      const c = h === replay.hit ? [VW / 2, VH / 2, 0, 1, 0] : cam(h.x, h.y, h.z, hr);
+      if (!c || Math.abs(c[4]) > RB_SLICE * R || c[0] < 0 || c[0] > VW || c[1] < 0 || c[1] > VH) continue;
+      click(Math.max(-1, Math.min(1, c[0] / VW * 2 - 1)), 1, h.s, 0.55);
+    }
   }
 }
 function drawReplay(kx, ky) {
@@ -835,25 +1014,31 @@ function drawReplay(kx, ky) {
   for (let s = Math.max(0, i0 - 2); s <= i0; s++) for (const h of r.frames[s].hits) {
     const v = Math.max(0, 1 - (t - s) / 2.5); for (const id of [h.a, h.b]) flash.set(id, Math.max(flash.get(id) || 0, v));
   }
-  const S = 1 + (r.zoom - 1) * k;
-  const fx = r.cx + (VW / 2 - r.cx) * k, fy = r.cy + (VH / 2 - r.cy) * k;     // the collision glides to the centre
-  const list = [], p = pozF();
+  // The zoom is a camera, not a 2D enlargement: from the same eye it turns towards the collision and narrows
+  // its angle (focal length x zoom). The colliding pair ends up on the camera's axis, where a sphere projects
+  // to a true circle, so the balls are drawn round and touching (the wide-angle view stretches off-axis
+  // spheres, which a scaled-up picture kept).
+  const cam = viewCam(k, r), list = [], hr = R / 2;
   for (let j = 0; j < F0.ids.length; j++) {
     const id = F0.ids[j];
-    let x = F0.pos[j * 4], y = F0.pos[j * 4 + 1], z = F0.pos[j * 4 + 2];
+    let x = F0.pos[j * 8], y = F0.pos[j * 8 + 1], z = F0.pos[j * 8 + 2];
     const j1 = at1.get(id);
-    if (j1 !== undefined && F1.pos[j1 * 4 + 3] === F0.pos[j * 4 + 3]) {
-      x += (F1.pos[j1 * 4] - x) * a; y += (F1.pos[j1 * 4 + 1] - y) * a; z += (F1.pos[j1 * 4 + 2] - z) * a;
+    if (j1 !== undefined && F1.pos[j1 * 8 + 3] === F0.pos[j * 8 + 3]) {
+      const q = F1.pos, o = j1 * 8, wt = q[o + 7];
+      if (wt > 0 && wt < 1) {                    // through the contact point (see lerpPos)
+        if (a <= wt) { const u = a / wt; x += (q[o + 4] - x) * u; y += (q[o + 5] - y) * u; z += (q[o + 6] - z) * u; }
+        else { const u = (a - wt) / (1 - wt); x = q[o + 4] + (q[o] - q[o + 4]) * u; y = q[o + 5] + (q[o + 1] - q[o + 5]) * u; z = q[o + 6] + (q[o + 2] - q[o + 6]) * u; }
+      } else { x += (q[o] - x) * a; y += (q[o + 1] - y) * a; z += (q[o + 2] - z) * a; }
     }
-    const inSlab = Math.abs(p * (z - r.hit.z)) < RB_SLAB;
-    if (!inSlab && k > 0.15) continue;           // zoomed in: only the slice of space around the collision
-    const [px, py, pr_] = proj(x, y, z);
-    list.push([z, fx + (px - r.cx) * S, fy + (py - r.cy) * S, pr_ * S, flash.get(id) || 0]);
+    const c = cam(x, y, z, hr);
+    if (!c) continue;
+    if (Math.abs(c[4]) > RB_SLICE * R && k > 0.15) continue;   // zoomed in: only the slice of space around the collision
+    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, z]);
   }
   list.sort((u, v) => u[0] - v[0]);
   if (balls.length < list.length * 5) balls = new Float32Array(list.length * 10);
   ballCount = 0;
-  for (const [z, x, y, rr, fl] of list) {
+  for (const [, x, y, rr, fl, z] of list) {
     if (x + rr < -20 || x - rr > SW + 20 || y + rr < -20 || y - rr > SH) continue;
     const o = ballCount++ * 5;
     balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
@@ -1009,11 +1194,11 @@ function drawSim(alpha) {
   }
   ballCount = 0;
   if (balls.length < brmol * 5) balls = new Float32Array(brmol * 10);
-  const XAf = (xmax - SW) / 2, YAf = (ymax - SH) / 2;
+  const XAf = (xmax - NW) / 2, YAf = (ymax - NH) / 2;
   const sx = VW, sy = VH;                     // the whole box (1991 scaled y by 640 and lost the bottom half)
   for (let i = 0; i < brmol && i < brm; i++) {
     const m = M[i];
-    const mx = m.px + (m.x - m.px) * alpha, my = m.py + (m.y - m.py) * alpha, mz = m.pz + (m.z - m.pz) * alpha;
+    const [mx, my, mz] = lerpPos(m, alpha);
     const x = (mx - mz * XAf / zmax) * sx / (xmax - 2 * mz * XAf / zmax);
     const y = (my - mz * YAf / zmax) * sy / (ymax - 2 * mz * YAf / zmax);
     // true perspective: radius R/2 at this depth, in the same scale as x (1991 used z/50, which drew the
@@ -1030,10 +1215,10 @@ function drawSim(alpha) {
   }
   if (!GL) drawBalls2D(kx);
   if (pr === 1) drawDijagram();
-  if (paused && (performance.now() / 500 | 0) % 2 === 0) {
-    ctx.save(); ctx.translate(VW / 2, 0); ctx.scale(U, U);
+  if (paused && state === 'sim' && (performance.now() / 500 | 0) % 2 === 0) {   // blinking PAUZA in the middle (dialogs cover it)
+    ctx.save(); ctx.translate(VW / 2, VH / 2); ctx.scale(U, U);
     const x0 = -32;
-    box(x0, 8, x0 + 64, 24, LIGHTGRAY); rectangle(x0, 8, x0 + 64, 24, LIGHTBLUE); outtextxy(x0 + 32 - (textW(L().pause) >> 1), 11, L().pause, RED);
+    box(x0, -8, x0 + 64, 8, LIGHTGRAY); rectangle(x0, -8, x0 + 64, 8, LIGHTBLUE); outtextxy(x0 + 32 - (textW(L().pause) >> 1), -5, L().pause, RED);
     ctx.restore();
   }
   ctx.restore();
@@ -1131,7 +1316,7 @@ function render(alpha) {
   box(0, 0, SW - 1, SH - 1, BLACK);
   okvir();
   drawMenu();
-  if (overSim && state !== 'sim') drawSim(alpha);   // dialog opened from the simulation: the paused world stays behind it
+  if (overSim && state !== 'sim' && state !== 'space') drawSim(alpha);   // dialog opened from the simulation: the paused world stays behind it
   if (state === 'space') drawSpace();
   else if (state === 'desk' || state === 'settings') {
     fitDlg(); ctx.save(); ctx.translate(dlg.tx, dlg.ty); ctx.scale(dlg.s, dlg.s);   // the 1991 layout, centred
@@ -1139,34 +1324,36 @@ function render(alpha) {
     ctx.restore();
   }
   else if (state === 'sim') drawSim(alpha);
-  if (GL) GL.draw(state === 'sim' || overSim, Math.round(kx), Math.round(ky), Math.round(VW * kx), Math.round(VH * ky));
+  if (quitAsk) drawQuitAsk();
+  if (GL) GL.draw(state === 'sim' || (overSim && state !== 'space'), Math.round(kx), Math.round(ky), Math.round(VW * kx), Math.round(VH * ky));
 }
 
 // ================================================================= control flow (main(), menu1(), podesavanje())
 function restart() {        // re-running 3DSIMUL.EXE: globals back to their initializers
-  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; xmaxReg = 6400; ymaxReg = 3480; zin = 2500; Mr = 2; pr = 1;
+  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; fovDeg = 98; depthPm = 7250; Mr = 2; pr = 1;
   derive();
   applyBox(); resetStats();
   boot();
 }
-// Start-up: the simulation runs one step, pauses, and the 3Dsimul (about) box opens over it.
-// Closing the box leaves the paused gas; tap, Space or Simulacija starts it.
+// Start-up: the simulation runs one step, pauses, and the 3Dsimul window (Simulirani prostor) opens over it.
+// Closing it leaves the paused gas; tap, Space or Start starts it.
 function boot() {
   startSim();
-  openFromSim(1);
+  openFromSim(2);
 }
-// 3Dsimul / Podesavanje opened from the running simulation: it pauses and stays behind the dialog.
+// O programu / 3Dsimul / Podesavanje opened from the running simulation: it pauses and stays behind the dialog.
 // Closing the dialog returns to the paused simulation; changed settings start a new one (still paused).
 let overSim = false, settingsBefore = null;
-const settingsNow = () => [Tset, Pset, dtfs, scrPm, Mr, dpm].join();
+const settingsNow = () => [Tset, Pset, dtfs, scrPm, Mr, dpm, fovDeg, depthPm].join();
 function openFromSim(k) {
   setPaused(true); overSim = true; n0 = k;
   if (k === 1) state = 'desk';
+  else if (k === 2) openSpace();
   else { settingsBefore = settingsNow(); settingsBr = settingsValues(); setW = 0; state = 'settings'; }
 }
 function closeDialog() {
   if (!overSim) { state = 'menu'; return; }
-  overSim = false; state = 'sim'; n0 = 3;
+  overSim = false; state = 'sim'; n0 = 4;
   if (settingsBefore !== null && settingsBefore !== settingsNow()) {
     resetSim();
     toast(L().newSet);
@@ -1181,22 +1368,56 @@ function resetSim() {
 }
 function activate() {
   if (n0 === 1) state = 'desk';
-  else if (n0 === 2) { settingsBefore = null; settingsBr = settingsValues(); setW = 0; state = 'settings'; }
-  else if (n0 === 3) startSim();
-  else if (n0 === 4) quit();
+  else if (n0 === 2) openSpace();
+  else if (n0 === 3) { settingsBefore = null; settingsBr = settingsValues(); setW = 0; state = 'settings'; }
+  else if (n0 === 4) startSim();
+  else if (n0 === 5) quit();
 }
-function quit() {
+// Kraj asks first: Da li ste sigurni? Da / Ne (Ne is selected, so Enter alone doesn't quit)
+let quitAsk = null;
+function quit() { quitAsk = { sel: 1 }; }
+const QB = { w: 200, h: 62, yes: [40, 90], no: [110, 160], y0: 34, y1: 52 };
+function quitBox() {
+  const s = Math.min(U, (SW - 16) / QB.w);
+  return { s, tx: SW / 2 - QB.w * s / 2, ty: (SH - MB) / 2 - QB.h * s / 2 };
+}
+function drawQuitAsk() {
+  const q = quitBox();
+  ctx.save(); ctx.translate(q.tx, q.ty); ctx.scale(q.s, q.s);
+  box(0, 0, QB.w, QB.h, LIGHTGRAY); rectangle(0, 0, QB.w, QB.h, LIGHTBLUE);
+  outtextxy(QB.w / 2 - (textW(L().sure) >> 1), 12, L().sure, LIGHTBLUE);
+  [QB.yes, QB.no].forEach(([x0, x1], i) => {
+    box(x0, QB.y0, x1, QB.y1, BLUE);
+    line(x0, QB.y0, x1, QB.y0, LIGHTBLUE); line(x0, QB.y0, x0, QB.y1, LIGHTBLUE);
+    line(x0 + 1, QB.y1, x1, QB.y1, BLACK); line(x1, QB.y0 + 1, x1, QB.y1, BLACK);
+    const t = i ? L().no : L().yes;
+    outtextxy((x0 + x1) / 2 - (textW(t) >> 1), QB.y0 + 3, t, YELLOW);
+    if (quitAsk.sel === i) rectangle(x0 - 2, QB.y0 - 2, x1 + 2, QB.y1 + 2, YELLOW);
+  });
+  ctx.restore();
+}
+function quitAnswer(yes) { quitAsk = null; if (yes) reallyQuit(); }
+function quitKey(key) {
+  if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Tab') quitAsk.sel ^= 1;
+  else if (key === 'Enter' || key === ' ') quitAnswer(quitAsk.sel === 0);
+  else if (key === 'Escape') quitAnswer(false);
+}
+function quitTap(x, y) {             // screen coordinates; outside the buttons = Ne
+  const q = quitBox(), dx = (x - q.tx) / q.s, dy = (y - q.ty) / q.s;
+  if (dx >= 0 && dx <= QB.w && dy >= 0 && dy <= QB.h && !(dy >= QB.y0 - 3 && dy <= QB.y1 + 3)) return;   // on the box: nothing
+  quitAnswer(dy >= QB.y0 - 3 && dy <= QB.y1 + 3 && dx >= QB.yes[0] - 3 && dx <= QB.yes[1] + 3);
+}
+function reallyQuit() {
   if (window.AndroidApp && typeof window.AndroidApp.quit === 'function') { window.AndroidApp.quit(); return; }
   state = 'dos';
   dosLines = ['C:\\PETNICA>'];
   toast(L().dos);
 }
-let simAcc = 0, hinted = false;
+let simAcc = 0;
 function startSim() {
   state = 'sim';
   simAcc = 0;
   step();
-  if (!hinted) { hinted = true; toast(L().hint); }
 }
 // Space: pause / continue. The state is frozen as it is (positions, flashes, interpolation), nothing resets.
 let paused = false;
@@ -1213,14 +1434,17 @@ function step() {
 
 // T (K), P (kPa), step (fs), screen width (pm, the one shown: full screen is wider), Mr, diameter (pm);
 // the resulting N must be 2..99999 and a molecule at most ~40% of the screen height
-const RANGES = [[1, 99999], [1, 99999], [1, 99999], [100, 99999], [1, 10000], [10, 5000]];
+const RANGES = [[1, 99999], [1, 99999], [1, 99999], [100, 99999], [1, 10000], [10, 5000], [10, 150], [100, 99999]];
 const SETTERS = [v => { Tset = v; }, v => { Pset = v; }, v => { dtfs = v; },
-                 v => { scrPm = v * 640 / SW; }, v => { Mr = v; }, v => { dpm = v; }];
+                 v => { scrPm = v * 640 / SW; }, v => { Mr = v; }, v => { dpm = v; },
+                 v => { fovDeg = v; }, v => { depthPm = v; }];
 function openEditor() {
-  editing = { text: '' };
-  edit.value = '';
+  const cur = settingsBr[setW];                  // starts with the current value, to delete and edit
+  editing = { text: cur };
+  edit.value = cur;
   placeEdit();
   focusEdit();
+  try { edit.setSelectionRange(cur.length, cur.length); } catch (e) {}
 }
 // The hidden number field gets the focus; in the Android app the WebView is also asked to show the keyboard,
 // since a focus() from script alone doesn't always bring it up there.
@@ -1247,28 +1471,29 @@ function closeEditor(commit) {
 }
 function settingsKey(key) {
   if (losUnos) { losUnos = false; return; }
-  if (key === 'ArrowDown' && setW < OKROW) setW++;
-  else if (key === 'ArrowUp' && setW > 0) setW--;
+  if (key === 'ArrowDown' && setW < OKROW) { setW++; if (setW === FIXROW) setW++; }
+  else if (key === 'ArrowUp' && setW > 0) { setW--; if (setW === FIXROW) setW--; }
   else if (key === 'Enter' && setW < OKROW) openEditor();
   else if ((key === 'Enter' && setW === OKROW) || key === 'Escape') closeDialog();
 }
 
 function press(key) {
   if (key === 'D') key = 'd';
+  if (quitAsk) { quitKey(key); return; }
   if (state === 'dos') { restart(); return; }
   if (state === 'menu') {
     if (key === 'Escape' && (document.fullscreenElement || document.webkitFullscreenElement)) toggleFullscreen();
     else if (key === 'ArrowLeft' && n0 > 1) n0--;
-    else if (key === 'ArrowRight' && n0 < 4) n0++;
+    else if (key === 'ArrowRight' && n0 < NM) n0++;
     else if (key === 'Enter') activate();
   } else if (state === 'space') {
     if (key === 'ArrowRight') subStep(1);
     else if (key === 'ArrowLeft') subStep(-1);
-    else if (key !== 'ArrowUp' && key !== 'ArrowDown') state = 'desk';
+    else if (key !== 'ArrowUp' && key !== 'ArrowDown') closeSpace();
   } else if (state === 'desk') {
-    if (langOpen && (key === 'Enter' || key === 'Escape')) langOpen = false;
+    if ((langOpen || fontOpen) && (key === 'Enter' || key === 'Escape')) langOpen = fontOpen = false;
     else if (key === 'Enter' || key === 'Escape') closeDialog();
-    else if (key === 'l' || key === 'L') setLang(lang === 'sr' ? 'en' : 'sr');
+    else if (key === 'l' || key === 'L') { const ls = langs(); setLang(ls[(ls.indexOf(uiLang()) + 1) % ls.length]); }
   } else if (state === 'settings') {
     if (editing) {
       if (key === 'Enter') closeEditor(true);
@@ -1282,6 +1507,7 @@ function press(key) {
 }
 // Android back button (MainActivity asks the page first): true if the page used it.
 window.brownBack = function () {
+  if (quitAsk) { quitAnswer(false); return true; }
   if (state === 'menu' || state === 'dos') return false;
   if (state === 'desk') press('Enter');
   else press('Escape');
@@ -1311,6 +1537,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 window.addEventListener('keydown', e => {           // Z (zvuk): sound on/off, anywhere but the number editor
   if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'z' || e.key === 'Z') && state !== 'dos') { e.stopImmediatePropagation(); setSound(!soundOn); if (soundOn) testClick(); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 't' || e.key === 'T') && state !== 'dos') { e.stopImmediatePropagation(); setFace(faceI + 1); }
   if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'u' || e.key === 'U') && state === 'sim') { e.stopImmediatePropagation(); setReplay(!replayOn); }
   if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R') && state === 'sim') { e.stopImmediatePropagation(); resetSim(); }
 }, { capture: true });
@@ -1330,7 +1557,7 @@ edit.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); closeEditor(true); }
   else if (e.key === 'Escape') { e.preventDefault(); closeEditor(false); }
 });
-edit.addEventListener('blur', () => { if (editing) closeEditor(false); });
+edit.addEventListener('blur', () => { if (editing) closeEditor(true); });   // leaving the field keeps a valid number (a bottom-bar tap = OK)
 
 function toScreen(e) {
   const r = canvas.getBoundingClientRect();
@@ -1381,24 +1608,29 @@ canvas.addEventListener('pointercancel', () => { barDrag = null; });
 canvas.addEventListener('click', e => {
   if (suppressClick) { suppressClick = false; return; }   // the end of a bar drag is not a tap
   let [x, y] = toScreen(e);
+  if (quitAsk) { quitTap(x, y); return; }
   if (state === 'dos') { restart(); return; }
   if (state === 'menu') {
-    if (y >= SH - MB - 30 * U) { n0 = Math.min(4, Math.max(1, Math.floor(x / (SW / 4)) + 1)); activate(); }
+    if (y >= SH - MB - 30 * U) { n0 = Math.min(NM, Math.max(1, Math.floor(x / (SW / NM)) + 1)); activate(); }
   } else if (state === 'space') {
+    if (y >= SH - MB - 2) { barFromWindow(Math.min(NM, Math.max(1, Math.floor(x / (SW / NM)) + 1))); return; }
     const a = subArrows;                            // the yellow arrows step the text
     if (a && Math.abs(y - a.y) < a.h && Math.abs(x - a.l) < a.h) { subStep(-1); return; }
     if (a && Math.abs(y - a.y) < a.h && Math.abs(x - a.r) < a.h) { subStep(1); return; }
-    state = 'desk';                                 // tap anywhere else: back to the 3Dsimul box
+    closeSpace();                                   // tap anywhere else: back (to the paused simulation)
   } else if (state === 'desk') {
+    if (y >= SH - MB - 2) { barFromWindow(Math.min(NM, Math.max(1, Math.floor(x / (SW / NM)) + 1))); return; }
     const [dx, dy] = toDlg(x, y), it = langItemAt(dx, dy);
-    if (it >= 0 && it < LANGS.length) { setLang(LANGS[it]); langOpen = false; }
-    else if (onLangBox(dx, dy)) langOpen = !langOpen;
-    else if (langOpen) langOpen = false;
-    else if (onLink(dx, dy)) openSpace();
+    const fi = itemAt(FD, fontOpen, dx, dy);
+    if (it >= 0 && it < langs().length) { setLang(langs()[it]); langOpen = false; }
+    else if (fi >= 0 && fi < FACES.length) { setFace(fi); fontOpen = false; }
+    else if (onLangBox(dx, dy)) { langOpen = !langOpen; fontOpen = false; }
+    else if (onBox(FD, dx, dy)) { fontOpen = !fontOpen; langOpen = false; }
+    else if (langOpen || fontOpen) langOpen = fontOpen = false;
     else closeDialog();
   } else if (state === 'settings') {
-    // any of the bottom menu buttons works like OK: close Podesavanje (a number not yet confirmed is dropped)
-    if (y >= SH - MB - 2) { closeEditor(false); losUnos = false; closeDialog(); return; }
+    // a bottom menu button works like OK (a number being typed is kept if valid), then does what it says
+    if (y >= SH - MB - 2) { closeEditor(true); losUnos = false; barFromWindow(Math.min(NM, Math.max(1, Math.floor(x / (SW / NM)) + 1))); return; }
     [x, y] = toDlg(x, y);                        // the dialog's own coordinates
     if (losUnos) { losUnos = false; return; }
     if (editing) {
@@ -1408,13 +1640,13 @@ canvas.addEventListener('click', e => {
     }
     if (x < 95 || x > 310) return;
     const row = Math.floor((y - 95) / 20);
-    if (row < 0 || row > OKROW) return;
+    if (row < 0 || row > OKROW || row === FIXROW) return;
     setW = row;
     settingsKey('Enter');
   } else if (state === 'sim') {
-    if (y >= SH - MB - 2) {             // bottom bar: 3Dsimul / Podesavanje over the paused sim, Simulacija = pause / continue
-      const k = Math.min(4, Math.max(1, Math.floor(x / (SW / 4)) + 1));
-      if (k === 3) setPaused(!paused); else if (k === 4) quit(); else openFromSim(k);
+    if (y >= SH - MB - 2) {             // bottom bar: O programu / 3Dsimul / Podesavanje over the paused sim, Start/Pauza = continue / pause
+      const k = Math.min(NM, Math.max(1, Math.floor(x / (SW / NM)) + 1));
+      if (k === 4) setPaused(!paused); else if (k === 5) quit(); else openFromSim(k);
     }
     else if (pr === 1 && (([px, py]) => px >= 11 && px <= 221 && py >= 231 && py <= 325)(toPanel(x, y))) pr = -1;   // tap on the D panel hides it
     else setPaused(!paused);                                                        // anywhere else: pause / continue
@@ -1444,7 +1676,7 @@ soundBtn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn
 setSound(soundOn, true);
 // titles of the HTML buttons follow the language too
 function applyLangUI() {
-  document.documentElement.lang = lang;
+  document.documentElement.lang = uiLang() === 'sr' ? 'sr-Latn' : uiLang();
   resetBtn.title = L().reset; gaugeBtn.title = L().gauge; soundBtn.title = L().sound;
   const fb = document.getElementById('full'); if (fb) fb.title = L().full;
   setPaused(paused); setReplay(replayOn);
@@ -1461,8 +1693,7 @@ function toast(s) {
 // with the logical screen grown to its shape (rotation included), and the box resized with it.
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || window.AndroidApp);
 function applyBox() {                            // xmax/ymax for the current screen, N follows, gas kept
-  xmax = Math.round(xmaxReg * SW / 640); ymax = Math.round(ymaxReg * SH / 350);
-  derive();
+  derive();                                      // geom(): the box for the current screen
   if (!brm) return;
   replay = null; ring = [];
   let n = brm;                                   // molecules now outside the box leave
@@ -1543,7 +1774,7 @@ function showPerf(now) {
   if (now - perf.t < 500) return;
   const ms = perf.steps ? perf.ms / perf.steps : 0, fps = perf.frames * 1000 / (now - perf.t);
   perfEl.textContent = state === 'sim'
-    ? `${brmol} molekula  ${ms.toFixed(1)} ms/korak` + (lastSub > 1 ? ` x${lastSub}` : '') + `\n${fps.toFixed(0)} fps`
+    ? `${brmol} ${L().perfMol}\n${ms.toFixed(1)} ${L().perfStep}` + (lastSub > 1 ? ` x${lastSub}` : '') + `\n${fps.toFixed(0)} fps`   // short lines: fits beside the buttons on a phone
     : '';
   perf.ms = perf.steps = perf.frames = 0; perf.t = now;
 }
