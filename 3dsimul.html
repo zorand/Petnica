@@ -891,14 +891,14 @@ function setSound(on, init) {
 // While on, every step's world is kept in a ring buffer (position + respawn generation of every molecule,
 // plus which molecules collided in that step). When a collision happens the simulation runs RB_AFTER more
 // steps at once into the buffer, then the view zooms in on the collision, plays the RB_BEFORE + RB_AFTER
-// steps around it slowly, showing every molecule in that piece of space (within RB_SLICE R of the collision along the view, in
-// depth) and zooms back out. At most one replay every 3 s of live simulation (Zoran, 2026-12-07; it used to
+// steps around it slowly, showing the colliding pair solid and every other molecule as a faint
+// ghost, and zooms back out. At most one replay every 3 s of live simulation (Zoran, 2026-12-07; it used to
 // replay every collision back to back): the largest collision on screen in its step is the one shown.
 const RB_BEFORE = 8, RB_AFTER = 10, RB_RATE = 3.5;           // steps shown per second during replay (live: 20)
 const RB_ZOOM_S = 0.8, RB_COOLDOWN = 3000;
-// zoomed in, the colliding balls are ~RB_BALL px in radius (640-wide screen; was 34) and only molecules within
-// RB_SLICE diameters of the collision along the view are shown (was 6)
-const RB_BALL = 64, RB_SLICE = 4;
+// zoomed in, the colliding balls are ~RB_BALL px in radius (640-wide screen). Only the colliding pair is drawn
+// solid; every other molecule in the picture, even one right in front of the camera, fades to an RB_GHOST ghost.
+const RB_BALL = 44, RB_GHOST = 0.2;
 let replayOn = localStorage.getItem('krc.3dsimul.replay') === 'on';
 let ring = [], replay = null, lastReplayEnd = -1e9;
 function worldSnap() {
@@ -951,9 +951,15 @@ function proj(x, y, z) {
 function maybeReplay(stepHits) {
   if (!replayOn || replay || !stepHits.length || ring.length < RB_BEFORE + 1) return;
   if (performance.now() - lastReplayEnd < RB_COOLDOWN) return;
-  let hi = 0, bestR = -1;                        // the largest (nearest) collision of this step
-  stepHits.forEach((h, i) => { const r = proj(h.x, h.y, h.z)[2]; if (r > bestR) { bestR = r; hi = i; } });
-  const frames = ring.slice();
+  // the largest (nearest) collision of this step whose two molecules were both in the space for all the
+  // replayed steps before it (one that only just came in through a wall would be missing at the start)
+  const frames = ring.slice(), last = frames.length - 1;
+  const gen = (F, id) => { const j = F.ids.indexOf(id); return j < 0 ? -1 : F.pos[j * 8 + 3]; };
+  const stayed = id => { const g = gen(frames[last], id);
+    for (let i = last - RB_BEFORE; i < last; i++) if (gen(frames[i], id) !== g) return false; return true; };
+  let hi = -1, bestR = -1;
+  stepHits.forEach((h, i) => { const r = proj(h.x, h.y, h.z)[2]; if (r > bestR && stayed(h.a) && stayed(h.b)) { bestR = r; hi = i; } });
+  if (hi < 0) return;
   startReplay(frames, frames.length - 1, hi);    // the collision step is the last one recorded
 }
 // replay hit number hi of frames[at]; frames[at - RB_BEFORE ..] are the steps before it
@@ -967,7 +973,19 @@ function startReplay(frames, at, hi) {
   for (let i = 0; i < brm; i++) fresh(M[i]);
   const hit = frames[at].hits[hi];
   const [cx, cy, cr] = proj(hit.x, hit.y, hit.z);
-  replay = { frames, at, hi, hit, cx, cy, zoom: Math.max(1.5, Math.min(48, RB_BALL / cr)), clock: 0, played: -1 };
+  replay = { frames, at, hi, hit, cx, cy, zoom: 1, clock: 0, played: -1 };
+  // zoom so the balls are ~RB_BALL px, but no closer than keeps both colliding molecules in the picture
+  // from the first replayed step to the collision (screen offsets and radii grow linearly with the zoom)
+  let zoom = Math.min(48, RB_BALL / cr);
+  const cam = viewCam(1, replay), hr = R / 2, mx = VW / 2 * 0.92, my = VH / 2 * 0.92;
+  for (let i = 0; i <= at; i++) for (const id of [hit.a, hit.b]) {
+    const F = frames[i], j = F.ids.indexOf(id);
+    if (j < 0) continue;
+    const q = cam(F.pos[j * 8], F.pos[j * 8 + 1], F.pos[j * 8 + 2], hr);
+    if (!q) continue;
+    zoom = Math.min(zoom, mx / (Math.abs(q[0] - VW / 2) + q[2]), my / (Math.abs(q[1] - VH / 2) + q[2]));
+  }
+  replay.zoom = Math.max(1, zoom);
 }
 function endReplay() {
   const r = replay;
@@ -993,12 +1011,12 @@ function advanceReplay(dt) {
     replay.played++;
     const f = replay.frames[replay.played];
     if (!f || !soundOn || !actx || actx.state !== 'running') continue;
-    // only collisions that are seen in the zoomed view: in its slice of space and inside the picture
-    // (same test as drawReplay, with the fully zoomed camera), panned by where they are on screen
-    const cam = viewCam(1, replay), hr = R / 2;
+    // only collisions of the colliding pair (the other molecules are ghosts), panned by where they are on screen
+    const cam = viewCam(1, replay), hr = R / 2, pa = replay.hit.a, pb = replay.hit.b;
     for (const h of f.hits) {
+      if (h.a !== pa && h.a !== pb && h.b !== pa && h.b !== pb) continue;
       const c = h === replay.hit ? [VW / 2, VH / 2, 0, 1, 0] : cam(h.x, h.y, h.z, hr);
-      if (!c || Math.abs(c[4]) > RB_SLICE * R || c[0] < 0 || c[0] > VW || c[1] < 0 || c[1] > VH) continue;
+      if (!c || c[0] < 0 || c[0] > VW || c[1] < 0 || c[1] > VH) continue;
       click(Math.max(-1, Math.min(1, c[0] / VW * 2 - 1)), 1, h.s, 0.55);
     }
   }
@@ -1018,7 +1036,7 @@ function drawReplay(kx, ky) {
   // its angle (focal length x zoom). The colliding pair ends up on the camera's axis, where a sphere projects
   // to a true circle, so the balls are drawn round and touching (the wide-angle view stretches off-axis
   // spheres, which a scaled-up picture kept).
-  const cam = viewCam(k, r), list = [], hr = R / 2;
+  const cam = viewCam(k, r), list = [], hr = R / 2, ghost = 1 - (1 - RB_GHOST) * k;
   for (let j = 0; j < F0.ids.length; j++) {
     const id = F0.ids[j];
     let x = F0.pos[j * 8], y = F0.pos[j * 8 + 1], z = F0.pos[j * 8 + 2];
@@ -1032,17 +1050,17 @@ function drawReplay(kx, ky) {
     }
     const c = cam(x, y, z, hr);
     if (!c) continue;
-    if (Math.abs(c[4]) > RB_SLICE * R && k > 0.15) continue;   // zoomed in: only the slice of space around the collision
-    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, z]);
+    const pair = id === r.hit.a || id === r.hit.b;
+    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, z, pair ? 1 : ghost]);
   }
   list.sort((u, v) => u[0] - v[0]);
-  if (balls.length < list.length * 5) balls = new Float32Array(list.length * 10);
+  if (balls.length < list.length * BS) balls = new Float32Array(list.length * BS * 2);
   ballCount = 0;
-  for (const [, x, y, rr, fl, z] of list) {
+  for (const [, x, y, rr, fl, z, op] of list) {
     if (x + rr < -20 || x - rr > SW + 20 || y + rr < -20 || y - rr > SH) continue;
-    const o = ballCount++ * 5;
+    const o = ballCount++ * BS;
     balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
-    balls[o + 3] = Math.max(0, Math.min(1, z / zmax)); balls[o + 4] = fl;
+    balls[o + 3] = Math.max(0, Math.min(1, z / zmax)); balls[o + 4] = fl; balls[o + 5] = op;
   }
   if (k > 0.5 && (performance.now() / 600 | 0) % 2 === 0) {
     ctx.save(); ctx.scale(U, U);
@@ -1065,13 +1083,14 @@ function setReplay(on) {
 // (key light from the upper right, where the old highlight sat, plus fill, rim and specular).
 // The WebGL canvas sits under the 2D screen canvas, which leaves the simulation viewport transparent.
 const glCanvas = document.getElementById('gl');
-let balls = new Float32Array(104 * 5);           // cx, cy, r (device px), nearness 0..1, flash 0..1; far to near
+const BS = 6;                                     // floats per ball:
+let balls = new Float32Array(104 * BS);           // cx, cy, r (device px), nearness 0..1, flash 0..1, opacity 0..1; far to near
 let ballCount = 0;
 const GL = (() => {
   const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
-  const vs = `attribute vec2 a_corner; attribute vec3 a_ball; attribute vec2 a_fx; uniform vec2 u_res;
-    varying vec2 v_uv; varying float v_r; varying vec2 v_fx;
+  const vs = `attribute vec2 a_corner; attribute vec3 a_ball; attribute vec3 a_fx; uniform vec2 u_res;
+    varying vec2 v_uv; varying float v_r; varying vec3 v_fx;
     void main() {
       float e = a_ball.z * (1.0 + 0.8 * a_fx.y) + 1.5;   // room for the AA edge and the collision halo
       vec2 p = a_ball.xy + a_corner * e;
@@ -1079,7 +1098,7 @@ const GL = (() => {
       gl_Position = vec4(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0, 0.0, 1.0);
     }`;
   const fs = `precision mediump float;
-    varying vec2 v_uv; varying float v_r; varying vec2 v_fx;
+    varying vec2 v_uv; varying float v_r; varying vec3 v_fx;
     uniform vec2 u_heat;                         // x: hot (0..1, red), y: cold (0..1, icy blue)
     void main() {
       float d2 = dot(v_uv, v_uv), d = sqrt(d2);
@@ -1106,7 +1125,8 @@ const GL = (() => {
       c *= mix(0.18, 1.3, pow(v_fx.x, 0.85));    // depth: near balls bright, far ones fade into the dark
       c = mix(c, mix(vec3(0.80, 0.93, 1.0), vec3(1.0, 0.92, 0.75), u_heat.x), fl * 0.7);   // collision flash
       vec3 col = c * a + mix(vec3(0.45, 0.75, 1.0), vec3(1.0, 0.62, 0.30), u_heat.x) * halo * 0.9;
-      gl_FragColor = vec4(col, min(1.0, a + halo * 0.9));
+      float op = v_fx.z;                         // replay ghosts (premultiplied alpha)
+      gl_FragColor = vec4(col * op, min(1.0, a + halo * 0.9) * op);
     }`;
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o);
     if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -1120,13 +1140,14 @@ const GL = (() => {
   const aFx = gl.getAttribLocation(prog, 'a_fx');
   const uRes = gl.getUniformLocation(prog, 'u_res'), uHeat = gl.getUniformLocation(prog, 'u_heat');
   const CORNERS = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
-  let verts = new Float32Array(104 * 6 * 7);
+  let verts = new Float32Array(104 * 6 * (2 + BS));
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, verts.byteLength, gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(aCorner); gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(aBall); gl.vertexAttribPointer(aBall, 3, gl.FLOAT, false, 28, 8);
-  gl.enableVertexAttribArray(aFx); gl.vertexAttribPointer(aFx, 2, gl.FLOAT, false, 28, 20);
+  const VB = (2 + BS) * 4;                       // vertex bytes: corner + the ball's floats
+  gl.enableVertexAttribArray(aCorner); gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, VB, 0);
+  gl.enableVertexAttribArray(aBall); gl.vertexAttribPointer(aBall, 3, gl.FLOAT, false, VB, 8);
+  gl.enableVertexAttribArray(aFx); gl.vertexAttribPointer(aFx, 3, gl.FLOAT, false, VB, 20);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // far first, painter's order
   return {
     draw(sim, vx, vy, vw, vh) {
@@ -1136,15 +1157,15 @@ const GL = (() => {
       if (!sim || !ballCount) return;
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(vx, glCanvas.height - vy - vh, vw, vh);
-      if (verts.length < ballCount * 42) {
-        verts = new Float32Array(ballCount * 42 * 2);
+      if (verts.length < ballCount * 6 * (2 + BS)) {
+        verts = new Float32Array(ballCount * 6 * (2 + BS) * 2);
         gl.bufferData(gl.ARRAY_BUFFER, verts.byteLength, gl.DYNAMIC_DRAW);
       }
       let k = 0;
       for (let i = 0; i < ballCount; i++)
         for (let c = 0; c < 6; c++) {
           verts[k++] = CORNERS[c * 2]; verts[k++] = CORNERS[c * 2 + 1];
-          for (let f = 0; f < 5; f++) verts[k++] = balls[i * 5 + f];
+          for (let f = 0; f < BS; f++) verts[k++] = balls[i * BS + f];
         }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, verts.subarray(0, k));
       gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
@@ -1168,12 +1189,12 @@ function drawBalls2D(kx) {
   const [hot, cold] = heat(), c1 = mixRGB(cold > 0 ? [90 + 140 * cold, 108 + 130 * cold, 255] : [90, 108, 255], [255, 110, 70], hot), c2 = mixRGB([34, 48, 200], [220, 40, 20], hot),
         c3 = mixRGB([26, 58, 160], [150, 30, 20], hot);
   for (let i = 0; i < ballCount; i++) {
-    const x = balls[i * 5], y = balls[i * 5 + 1], r = balls[i * 5 + 2], fl = balls[i * 5 + 4];
-    ctx.globalAlpha = 0.25 + 0.75 * balls[i * 5 + 3];
+    const o = i * BS, x = balls[o], y = balls[o + 1], r = balls[o + 2], fl = balls[o + 4], op = balls[o + 5];
+    ctx.globalAlpha = (0.25 + 0.75 * balls[o + 3]) * op;
     const g = ctx.createRadialGradient(x + r * .35, y - r * .4, r * .05, x, y, r);
     g.addColorStop(0, '#e8eeff'); g.addColorStop(.18, c1); g.addColorStop(.75, c2); g.addColorStop(1, c3);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, Math.max(r, .6), 0, Math.PI * 2); ctx.fill();
-    if (fl > 0) { ctx.globalAlpha = fl * 0.7; ctx.fillStyle = '#cce6ff'; ctx.fill(); }
+    if (fl > 0) { ctx.globalAlpha = fl * 0.7 * op; ctx.fillStyle = '#cce6ff'; ctx.fill(); }
   }
   ctx.globalAlpha = 1;
   ctx.restore();
@@ -1193,7 +1214,7 @@ function drawSim(alpha) {
     return;
   }
   ballCount = 0;
-  if (balls.length < brmol * 5) balls = new Float32Array(brmol * 10);
+  if (balls.length < brmol * BS) balls = new Float32Array(brmol * BS * 2);
   const XAf = (xmax - NW) / 2, YAf = (ymax - NH) / 2;
   const sx = VW, sy = VH;                     // the whole box (1991 scaled y by 640 and lost the bottom half)
   for (let i = 0; i < brmol && i < brm; i++) {
@@ -1205,12 +1226,12 @@ function drawSim(alpha) {
     // middle of the box ~2.7x too big and made the front look crowded)
     const z = (R / 2) * sx / (xmax - 2 * mz * XAf / zmax);
     if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue;
-    const o = ballCount * 5;
+    const o = ballCount * BS;
     balls[o] = (x + 1.5) * kx;                   // viewport offset + pixel centre, in device pixels
     balls[o + 1] = (y + 1.5) * ky;
     balls[o + 2] = z * kx;                       // round on screen: the old ry = rx*15/20 undid VGA's tall pixels
     balls[o + 3] = Math.max(0, Math.min(1, mz / zmax));
-    balls[o + 4] = m.fl;
+    balls[o + 4] = m.fl; balls[o + 5] = 1;
     ballCount++;
   }
   if (!GL) drawBalls2D(kx);
