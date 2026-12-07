@@ -22,8 +22,7 @@ a week, much of it without sleep, "mostly between swimming, basketball, playing 
 mud cave" (from the original readme). It was also how he learned C.
 
 It is Turbo C with Borland's BGI graphics, on a VGA screen of 640×350 pixels in 16 colours, drawn with the
-small stroked `LITT.CHR` font. The menus are in Serbian: DESK, Podesavanje (settings), Simulacija and Kraj
-(quit).
+small stroked `LITT.CHR` font. The menus were in Serbian only; the remake adds English.
 
 The idea was a real 3D model, not a flat one. The screen is the front wall of a truncated pyramid whose tip
 is the viewer's eye, so the molecules further away look smaller, and the program measures the gas's speed,
@@ -73,9 +72,9 @@ both conserved.
 **Physics, in real units**
 
 - Each ball is one molecule at its real kinetic diameter. The default is hydrogen, H₂, 290 pm across.
-- **Podesavanje** (settings) sets temperature (K), pressure (kPa), the real time per step (femtoseconds,
-  default 64, so everything runs about 10¹² times slower than reality), the width of the screen
-  (picometres), molar mass and molecule diameter.
+- **Settings** has Temperature (K), Pressure (kPa), Time step (fs: the real time per step, default 64, so
+  everything runs about 10¹² times slower than reality), Screen width (pm), Relative molecular mass and
+  Molecule diameter (pm).
 - The number of molecules follows from the ideal gas law, N = PV/kT (2 to 99,999). Speeds are
   Maxwell-distributed for the chosen temperature and mass.
 - The box is open, like a window into a larger gas. Molecules enter through every face of the pyramid,
@@ -102,7 +101,7 @@ both conserved.
 - Every collision flashes both molecules and plays a click, panned and louder when the collision is near.
 - **Slow-motion replay** (the hourglass button or U): the view zooms in on every collision and replays it
   about 6 times slower, then zooms out.
-- **Simulirani prostor (Simulated space)**, a link in the 3Dsimul box: an outside view of the whole
+- **Simulated space**, a link in the 3Dsimul box: an outside view of the whole
   simulated volume (the cut pyramid, the eye and the molecules) that turns by itself. Drag it to turn it
   yourself. Subtitles under it tell the story of the project and the physics, and you can step through
   them by swiping or with the arrow keys.
