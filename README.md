@@ -12,8 +12,7 @@ real.
   It's one HTML file, with nothing to install or build.
 - **Android:** [3Dsimul: Brownian Motion on Google Play](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (in review as of December 2026).
-- **The 1991 original:** [`3dsimul.c`](3dsimul.c), [`3dsimul.exe`](3dsimul.exe) (DOS, needs `Egavga.bgi` and
-  `litt.chr`), and the [original readme](3dsimul.readme.txt).
+- **The 1991 original:** the Turbo C source [`3dsimul.c`](3dsimul.c) and the [original readme](3dsimul.readme.txt).
 
 ## 1991: a week at Petnica
 

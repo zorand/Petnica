@@ -11,8 +11,7 @@
   То је један HTML фајл, без инсталације и превођења.
 - **Android:** [3Dsimul: Брауново кретање на Google Play-у](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (на прегледу, децембар 2026).
-- **Оригинал из 1991:** [`3dsimul.c`](3dsimul.c), [`3dsimul.exe`](3dsimul.exe) (DOS, потребни су
-  `Egavga.bgi` и `litt.chr`) и [оригинални readme](3dsimul.readme.txt).
+- **Оригинал из 1991:** изворни код у Turbo C-у [`3dsimul.c`](3dsimul.c) и [оригинални readme](3dsimul.readme.txt).
 
 ## 1991: недеља у Петници
 
