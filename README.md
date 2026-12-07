@@ -1,135 +1,152 @@
-# 3DSIMUL: 3D simulacija Braunovog kretanja
+# 3Dsimul: Brownian Motion
 
-## 3Dsimul: Simulirani prostor / Simulated space
+*[Srpski / Српски](README.sr.md)*
 
-The text shown as subtitles in the "Simulirani prostor" view of [3dsimul.html](3dsimul.html) (source: `TXT.sr.subs` / `TXT.en.subs`). The Serbian is written without diacritics, as in the program.
+3Dsimul is a 3D simulation of a gas: molecules flying, colliding and bouncing inside a box you
+look into, in real physical units. It shows the molecular motion behind Brownian motion, the random
+jiggling of small particles in a gas or liquid. That jiggling is caused by molecules in constant chaotic
+motion hitting them from all sides. Einstein's explanation of it in 1905 helped prove that molecules are
+real.
 
-3Dsimul je napravljen 1991. godine kao seminarski rad iz fizike Zorana Dimitrijevica u Istrazivackoj stanici Petnica, blizu Valjeva u Srbiji. Bilo je to u vreme kada je Jugoslavija pocinjala da se raspada. Zadatak je bio da se vizualizuje Braunovo kretanje, a seminar je trajao nedelju dana.
+- **Run it in a browser:** [zorand.github.io/Petnica/3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html).
+  It's one HTML file, with nothing to install or build.
+- **Android:** [3Dsimul: Brownian Motion on Google Play](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
+  (in review as of December 2026).
+- **The 1991 original:** [`3dsimul.c`](3dsimul.c), [`3dsimul.exe`](3dsimul.exe) (DOS, needs `Egavga.bgi` and
+  `litt.chr`), and the [original readme](3dsimul.readme.txt).
 
-Braunovo kretanje je nasumicno kretanje sitnih cestica u gasu ili tecnosti. Robert Braun ga je 1827. godine video pod mikroskopom, kod zrnaca polena u vodi.
+## 1991: a week at Petnica
 
-Cestica se trese jer je sa svih strana neprestano udaraju molekuli koji se haoticno krecu. Ajnstajn je to 1905. objasnio i time pokazao da molekuli zaista postoje.
+Zoran Dimitrijevic wrote 3Dsimul in July 1991 as a high-school physics seminar project at
+[Petnica Science Center](https://petnica.rs) near Valjevo, while Yugoslavia was falling apart. It took about
+a week, much of it without sleep, "mostly between swimming, basketball, playing games, exploring the great
+mud cave" (from the original readme). It was also how he learned C.
 
-Ovde gledamo same molekule gasa. Svaka kugla je jedan molekul (podrazumevano vodonik, H2) u svom kinetickom precniku od 290 pm.
+It is Turbo C with Borland's BGI graphics, on a VGA screen of 640×350 pixels in 16 colours, drawn with the
+small stroked `LITT.CHR` font. The menus are in Serbian: DESK, Podesavanje (settings), Simulacija and Kraj
+(quit).
 
-Molekul leti pravo dok ne udari u drugi molekul ili u zid. Sudari su elasticni: ukupni impuls i kineticka energija ostaju isti.
+The idea was a real 3D model, not a flat one. The screen is the front wall of a truncated pyramid whose tip
+is the viewer's eye, so the molecules further away look smaller, and the program measures the gas's speed,
+temperature and pressure from the motion itself.
 
-Ekran je prednji zid prostora, a zadnji zid je mnogo veci: prostor je zarubljena piramida sa vrhom u oku posmatraca. Zato su dalji molekuli manji.
+## 2026: the remake and the bugs
 
-Prostor je deo veceg gasa: kroz bocne zidove molekuli izlaze i ulaze, a novi dobijaju brzine po Maksvelovoj raspodeli za zadatu temperaturu.
+In 2026 the program was ported line by line to HTML/JavaScript and then remade. Two versions live here:
 
-Broj molekula sledi iz jednacine idealnog gasa, N = PV/kT. Jedan korak traje nekoliko desetina femtosekundi, pa je sve oko 10^12 puta usporeno.
+- [`petnica1991.html`](https://zorand.github.io/Petnica/petnica1991.html) is the straight port, bugs
+  included, kept as a museum piece. It also has a toggle to a fixed physics mode.
+- [`3dsimul.html`](https://zorand.github.io/Petnica/3dsimul.html) is the modern version, and the one the
+  Android app ships.
 
-Panel D meri brzinu, temperaturu i pritisak iz samog kretanja molekula. Pritisak sadrzi i doprinos sudara izmedju molekula.
+The port made the 1991 bugs visible. An earlier version of the collision code had worked, but a refactor
+just before the seminar deadline broke it, and there was no time left to find the bug. The structure was
+right: average the two velocities to get the centre-of-mass velocity, then mirror the bounce off the
+contact plane, "angle in = angle out". The slips were the kind a refactor introduces:
 
-Temperatura, brzina i pritisak mogu da se menjaju interaktivno: u panelu D povucite stubic gore ili dole. Sto je temperatura veca, boja se menja prema crvenoj, a sto je manja, molekuli su plavlji.
+- **The centre-of-mass velocity was never added back.** After a collision the pair's total momentum was
+  always zero, and if the same pair touched again, both molecules stopped dead.
+- **`#define ABS(x) x<0 ? (-1)*(x) : (x)` has no parentheses**, so `ABS(a+b)/2` flipped negative averages
+  without halving them.
+- **Three 2D reflections (in the xy, xz and zy planes) are not one 3D reflection**, and one component was
+  overwritten.
+- **Smaller ones:** there was no "are they approaching?" test, so overlapping pairs could stick. Integer
+  divisions made the depth scaling all-or-nothing. The temperature came from the last molecule in the loop,
+  and the running sums were never reset.
 
-U Podesavanju moze da se promeni relativna molekulska masa (npr. 4 za helijum, 28 za azot), precnik molekula i sirina ekrana u pikometrima.
+Over 100,000 random collisions, the 1991 code changed momentum in every one of them and energy in every
+one, raising the energy by 33% on average. The simulation still looked alive only because molecules keep
+leaving the box and are replaced with fresh ones.
 
-Svaki sudar se prikazuje i usporeno (dugme U), a ovaj prikaz pokazuje ceo simulirani prostor spolja.
+The remake uses the textbook elastic collision of equal hard spheres. The two molecules swap their velocity
+components along the line between their centres, and only if they are approaching:
 
-## English
+```
+rel = (va − vb) · n        // n: unit vector between the centres
+if (rel < 0) { va −= rel·n;  vb += rel·n }
+```
 
-3Dsimul was written in 1991 as Zoran Dimitrijevic's high-school physics seminar project at Petnica Science Center, near Valjevo in Serbia. It was the time when Yugoslavia was starting to fall apart. The task was to visualize Brownian motion, and the seminar lasted one week.
+That is the same mirror bounce the 1991 code was aiming for, done once in 3D, with momentum and energy
+both conserved.
 
-Brownian motion is the random movement of small particles in a gas or a liquid. Robert Brown saw it in 1827 under a microscope, in pollen grains in water.
+## Features
 
-A particle jiggles because molecules in chaotic motion keep hitting it from all sides. Einstein explained this in 1905, showing that molecules are real.
+**Physics, in real units**
 
-Here we watch the gas molecules themselves. Each ball is one molecule (hydrogen, H2, by default) at its kinetic diameter of 290 pm.
+- Each ball is one molecule at its real kinetic diameter. The default is hydrogen, H₂, 290 pm across.
+- **Podesavanje** (settings) sets temperature (K), pressure (kPa), the real time per step (femtoseconds,
+  default 64, so everything runs about 10¹² times slower than reality), the width of the screen
+  (picometres), molar mass and molecule diameter.
+- The number of molecules follows from the ideal gas law, N = PV/kT (2 to 99,999). Speeds are
+  Maxwell-distributed for the chosen temperature and mass.
+- The box is open, like a window into a larger gas. Molecules enter through every face of the pyramid,
+  the near wall included, at the rate and with the speed distribution of a real gas at that wall, so the
+  density stays uniform from front to back.
+- Collisions use a spatial hash grid, O(n) per step. Fast molecules move in substeps of at most
+  0.4 diameters, so they can't pass through each other.
 
-A molecule flies straight until it hits another molecule or a wall. Collisions are elastic: total momentum and kinetic energy stay the same.
+**The D panel (press D)**
 
-The screen is the front wall of the space, and the back wall is much larger: the space is a truncated pyramid with its tip in the eye. That is why distant molecules look smaller.
+- It shows the measured mean speed (m/s), the temperature T = m⟨v²⟩/3k, the pressure (the kinetic part
+  plus the hard-sphere collision virial, so dense gases read above the ideal-gas value) and the simulated
+  time that has passed.
+- Each bar shows the measured value against the expected one, marked by a black line.
+- Drag a bar up or down to change the gas while it runs. Temperature and speed heat or cool the gas.
+  Pressure compresses or expands it, adding or removing molecules.
 
-The space is part of a larger gas: molecules leave and enter through the side walls, and new ones get speeds from the Maxwell distribution for the set temperature.
+**Seeing it**
 
-The number of molecules follows from the ideal gas law, N = PV/kT. One step lasts a few tens of femtoseconds, so everything is slowed down about 10^12 times.
+- Molecules are lit 3D spheres rendered with WebGL, with a 2D fallback. Near molecules are bright and far
+  ones fade into the dark.
+- The gas colour follows the measured temperature: icy blue when cold, blue at room temperature, red when
+  hot (mostly red at 1000 K).
+- Every collision flashes both molecules and plays a click, panned and louder when the collision is near.
+- **Slow-motion replay** (the hourglass button or U): the view zooms in on every collision and replays it
+  about 6 times slower, then zooms out.
+- **Simulirani prostor (Simulated space)**, a link in the 3Dsimul box: an outside view of the whole
+  simulated volume (the cut pyramid, the eye and the molecules) that turns by itself. Drag it to turn it
+  yourself. Subtitles under it tell the story of the project and the physics, and you can step through
+  them by swiping or with the arrow keys.
 
-The D panel measures speed, temperature and pressure from the motion of the molecules. The pressure includes the contribution of collisions between molecules.
+**Everything else**
 
-Temperature, speed and pressure can be changed interactively: drag a bar in the D panel up or down. The hotter the gas, the more the colour turns to red; the colder it is, the bluer the molecules.
+- English and Serbian. The choice is made from the device language, and the pull-down in the 3Dsimul box
+  switches it. Serbian is written without diacritics, because the 1991 font is ASCII only.
+- It works with touch, mouse and keyboard: arrows, Enter, Esc, D, Space (pause), R (restart), U (replay),
+  Z (sound), F (full screen) and L (language).
+- No ads and no tracking, and it works offline ([privacy policy](android-privacy-policy.txt)).
 
-In Settings you can change the relative molecular mass (e.g. 4 for helium, 28 for nitrogen), the molecule diameter and the screen width in picometres.
+## How the physics was tested
 
-Every collision is also replayed in slow motion (U button), and this view shows the whole simulated space from outside.
+The fixed physics was checked numerically, with headless test runs of the real page code.
 
-- [3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html): the version being modernised, and the one the Android app ships. So far: only the fixed
-  physics (the 1991 mode and its toggle are gone; see `petnica1991.html` for those); molecules are lit
-  3D spheres rendered with WebGL (per-pixel sphere impostors; a 2D gradient fallback without WebGL), drawn
-  under the 2D canvas that still renders the VGA menus and the parameter panel.
-  Near balls are bright and far ones fade into the dark. Every collision flashes both molecules (with a short
-  halo) and plays a panned glassy click: louder and lower when near. `Z` or the speaker key mutes (remembered);
-  switching it on plays a sample click. Defaults are hydrogen at 300 K and 500 kPa (~61 molecules
-  in 6400x3480x2500), so collisions are frequent enough to see and hear.
-  On start-up the simulation runs one step, pauses, and the 3Dsimul box opens over it; closing the box
-  leaves the paused gas (tap, Space or Simulacija starts it).
-  The 3Dsimul box has a "Simulirani prostor" link: a slowly swinging side view of the simulated space
-  (frustum, eye point, current molecules, sizes in nm) showing that it is a cut pyramid, not a cube. Any tap
-  or key returns to the box. The gas colour follows the measured
-  temperature: blue at room temperature, icier below ~250 K, turning red from ~450 K (mostly red at 1000 K).
-- Real units (3dsimul.html only). A ball is one molecule at its kinetic diameter (H2: 290 pm = 100 world
-  units). Podesavanje sets temperature (K), pressure (kPa), real time per 20 Hz step (fs, default 64, about
-  10^12 times slower than real), box size, molar mass (default 2) and diameter (pm). The number of molecules
-  follows from N = PV/kT (shown in the dialog, 2..99999) and the speeds from T and the mass. The D panel
-  measures mean speed (m/s), T = m<v²>/3k, pressure (kinetic part plus the hard-sphere collision virial, so
-  dense gases read above the ideal-gas value) and the real time elapsed; the bars compare v, T and P with
-  the expected values (the black line); the numbers and bars show the mean of the last 200 ms, refreshed 5 times a second. Drag a bar up or down (mouse or finger) to change the gas live,
-  x2 per 60 px, and Podesavanje follows: T heats or cools at constant N (P follows), v does the same via
-  T (v ~ sqrt T), P compresses or expands at constant T (molecules added uniformly or removed at random). The 1991 grams-vs-J/K mix-up that made T read 1000x high is gone.
+1. **Single collisions.** The same 100,000 random collisions were run through the 1991 code and the new
+   code. The 1991 code broke momentum and energy in 100% of them, and when one pair collided over and
+   over, the energy went to zero after the second hit. The new code conserved both in 100% of them, to
+   rounding error (the mean energy ratio after/before is 1.000).
+2. **Uniform density.** With 400 molecules over 2,000 steps, the gas density in each tenth of the
+   pyramid's depth was compared with the volume of that slice. It is the same within 1–3% through most of
+   the depth, and within 7–9% in the two thinnest slices nearest the eye, where the samples are few. The
+   1991-style spawning left the front about 3 times denser than the back.
+3. **Measured against expected.** Hydrogen was simulated for 1,500 steps at each setting, and the
+   measured values were averaged after the first 300 steps:
 
-Both are a single-file HTML/JS port of Zoran's 1991 Petnica program (Turbo C + BGI, VGA 640x350, 16 colours).
-Original source: [zorand/Petnica](https://github.com/zorand/Petnica) (`3dsimul.c`). Open [3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html) in any browser; nothing to build.
+   | Set | Molecules | Measured T | Measured P | Mean speed (expected) |
+   |---|---|---|---|---|
+   | 300 K, 101 kPa | 12 | 295 K | 98 kPa | 1750 m/s (1782) |
+   | 300 K, 500 kPa | 61 | 295 K | 496 kPa | 1762 m/s (1782) |
+   | 1000 K, 500 kPa | 18 | 1011 K | 500 kPa | 3271 m/s (3254) |
+   | 100 K, 500 kPa | 182 | 103 K | 521 kPa | 1042 m/s (1029) |
+   | 300 K, 50 MPa | 6067 | 293 K | 77 MPa | 1759 m/s (1782) |
 
-## What is the same
+   The temperature, pressure and the Maxwell mean speed √(8kT/πm) agree within a few percent, the
+   statistical noise of a few dozen molecules. At 50 MPa (about 500 atmospheres) the gas is so dense that
+   the molecules' own size matters, and the pressure reads about 1.6 times the ideal-gas value, as hard
+   spheres should. A closed box would read higher, about 1.9 times by the Carnahan–Starling equation. In
+   the open box, molecules near the faces have no partners outside to collide with.
+4. **On screen.** Every change was also checked by driving the page in a headless browser at phone and
+   desktop sizes, in portrait and landscape, with screenshots.
 
-- The VGA screen: 640x350 shown at 4:3, the EGA/VGA palette with the two `setrgbpalette` blues, the bottom menu
-  (DESK / Podesavanje / Simulacija / Kraj), the about box, the PODESAVANJE dialog with its number editor and
-  "Los unos", and the gas-parameter panel (`d`). Text uses the strokes decoded from Borland's `LITT.CHR` that
-  shipped with the program, so the lettering is the original small font.
-- Keys: arrows, Enter, Esc, `d`. Leaving the simulation restarts the menu at DESK; molecules and the running
-  averages persist between runs, as in the C globals. "Kraj" drops to a `C:\PETNICA>` prompt (any key restarts).
+---
 
-## Physics modes (in petnica1991.html; keypad toggle, remembered)
-
-- **1991** (default): a line-by-line port of `3dsimul.c`, bugs included: the unparenthesised `ABS()` macro in
-  `menjajbrz()`, integer divisions (`zmax/(xmax/2-320)` is 0), stale velocities reused in `rnd()`, `zmax/2`
-  where `ymax/2` was meant, the y projection scaled by 640 instead of 350 (only the top of the box is on screen),
-  running `Vsr`/`Ek` sums that are never reset, T from the last molecule only, 16-bit wraparound in the editor,
-  and the `Divide error` crash when Z-maksimum < 2500 or X-maksimum = 641. One deviation: `pow()` of a negative
-  number gives 0 instead of a DOS math error.
-- See PHYSICS.md for the 1991 collision physics vs the elastic collisions used now.
-- **ispravljena** (fixed): elastic collisions of equal spheres, molecules entering through every face of the
-  frustum with Maxwell-distributed speeds, the whole box projected, and Vsr / Ek / T = 2<Ek>/3k.
-
-The simulation steps at 20 Hz (about what a 386 with an FPU managed); drawing interpolates at the display rate
-on a high-DPI canvas.
-
-## Touch
-
-- `3dsimul.html`: no keypad. Tap a menu item to open it, tap a settings row to edit it (any bottom menu button
-  closes Podesavanje like OK; the phone's number
-  keyboard opens), tap the about box to close it. In the simulation, tap the D panel to hide it, tap anywhere
-  else in the scene to pause / continue (the D key or the gauge button in the bottom left corner, shown only while the panel is hidden, brings it back). In the menu bar,
-  3Dsimul and Podesavanje pause the simulation and open over it; closing them returns to the paused
-  simulation, and only changed settings start it over. Simulacija pauses / continues, Kraj quits, and Esc
-  (or Android Back) goes back to the menu; the speaker button in the scene's top right corner
-  mutes the collision sound, the ⛶ button (browser only) goes full screen; both stay visible in the menu too. Keyboard: arrows, Enter, Esc, D,
-  Z (sound), F (full screen on/off), Space (pause / continue, also the ❚❚ button). R or the ↻ button starts the gas over in the same box. Esc stops the simulation,
-  and in the menu a further Esc leaves full screen; in Chrome/Edge it is claimed with the
-  Keyboard Lock API so it does not also leave full screen (Safari/Firefox always exit on Esc).
-- Uniform gas: the visible region is a frustum (far wall xmax x ymax at z=0, near wall 640 x 350 at
-  z=zmax). It starts filled uniformly by volume and molecules enter through every face, near wall included,
-  in proportion to the face's area, with flux-weighted Maxwell velocities, so density stays uniform with
-  depth (1991-style spawning left the front ~3x denser). Balls are drawn with true perspective size.
-- Slow-motion collision replay (hourglass button or `U`; empty hourglass = off, bright = on, remembered):
-  every step's world (all positions) goes into a ring buffer. On a collision the simulation runs 10 steps
-  ahead into the buffer, then the view zooms in on the collision, plays the 8 steps before and 10 after at
-  3.5 steps/s (~6x slower) showing every molecule within 6 R of it in depth, with a low click at the impact,
-  and zooms out. Every collision is replayed: others in the same step or in the steps already run ahead
-  follow one after another (~6.7 s each), then the live simulation continues from the last step.
-- No 1991 caps: up to 99999 molecules and any speed (exact while a step moves the fastest molecules
-  < ~25 R, e.g. H2 at 300 K up to ~1500 fs per step). Collisions use a hash grid (O(n) per step) and fast
-  molecules are integrated in substeps (≤ 0.4 R each, at most 64) so they don't tunnel. The corner readout
-  shows molecules, physics ms per 50 ms step, substeps and fps.
-- [petnica1991.html](https://zorand.github.io/Petnica/petnica1991.html) still has the on-screen keypad (Esc, arrows, D, Enter) beside or under the screen.
+© 1991, 2026 Zoran Dimitrijevic. Android app published by SabacDroid.
