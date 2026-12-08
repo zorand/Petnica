@@ -899,6 +899,7 @@ const RB_ZOOM_S = 0.8, RB_COOLDOWN = 3000;
 // zoomed in, the colliding balls are ~RB_BALL px in radius (640-wide screen). Only the colliding pair is drawn
 // solid; every other molecule in the picture, even one right in front of the camera, fades to an RB_GHOST ghost.
 const RB_BALL = 44, RB_GHOST = 0.2;
+const RB_DEPTH = 30;                              // zoomed in, molecules this many R behind the collision are dimmest
 let replayOn = localStorage.getItem('krc.3dsimul.replay') === 'on';
 let ring = [], replay = null, lastReplayEnd = -1e9;
 function worldSnap() {
@@ -1037,6 +1038,9 @@ function drawReplay(kx, ky) {
   // to a true circle, so the balls are drawn round and touching (the wide-angle view stretches off-axis
   // spheres, which a scaled-up picture kept).
   const cam = viewCam(k, r), list = [], hr = R / 2, ghost = 1 - (1 - RB_GHOST) * k;
+  // brightness (nearness) as seen from the zoomed camera: the collision is close, so the pair is drawn bright,
+  // and molecules fade with their distance behind it (the wide view fades them towards the far wall)
+  const zHit = (cam(r.hit.x, r.hit.y, r.hit.z, hr) || [0, 0, 0, 0])[3];
   for (let j = 0; j < F0.ids.length; j++) {
     const id = F0.ids[j];
     let x = F0.pos[j * 8], y = F0.pos[j * 8 + 1], z = F0.pos[j * 8 + 2];
@@ -1051,16 +1055,17 @@ function drawReplay(kx, ky) {
     const c = cam(x, y, z, hr);
     if (!c) continue;
     const pair = id === r.hit.a || id === r.hit.b;
-    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, z, pair ? 1 : ghost]);
+    const nearZoom = Math.max(0.15, Math.min(1, 1 - (c[3] - zHit) / (RB_DEPTH * R)));
+    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, (1 - k) * z / zmax + k * nearZoom, pair ? 1 : ghost]);
   }
   list.sort((u, v) => u[0] - v[0]);
   if (balls.length < list.length * BS) balls = new Float32Array(list.length * BS * 2);
   ballCount = 0;
-  for (const [, x, y, rr, fl, z, op] of list) {
+  for (const [, x, y, rr, fl, near, op] of list) {
     if (x + rr < -20 || x - rr > SW + 20 || y + rr < -20 || y - rr > SH) continue;
     const o = ballCount++ * BS;
     balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
-    balls[o + 3] = Math.max(0, Math.min(1, z / zmax)); balls[o + 4] = fl; balls[o + 5] = op;
+    balls[o + 3] = Math.max(0, Math.min(1, near)); balls[o + 4] = fl; balls[o + 5] = op;
   }
   if (k > 0.5 && (performance.now() / 600 | 0) % 2 === 0) {
     ctx.save(); ctx.scale(U, U);
