@@ -1990,7 +1990,9 @@ function layout() {
   kbView = null; wrap.style.transform = '';
   lastFit = { iw, ih };
   let w, h;
-  if (full) {
+  // The browser window is filled the same way as full screen (Zoran 2026-12-08: as big as it can be, at the
+  // display's own resolution): the logical screen takes the window's shape instead of the 1991 4:3 640x350.
+  if (full || PLATFORM === 'web') {
     w = Math.max(160, Math.floor(iw)); h = Math.max(120, Math.floor(ih));
     const a = w / h / PIX;                       // logical width / height that fills the display
     // phones: CSS px per logical px is small, so the UI is drawn up to 2x larger
