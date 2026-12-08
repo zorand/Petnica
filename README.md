@@ -8,8 +8,14 @@ jiggling of small particles in a gas or liquid. That jiggling is caused by molec
 motion hitting them from all sides. Einstein's explanation of it in 1905 helped prove that molecules are
 real.
 
+Since version 1.1 (December 2026, 35 years after the original) it shows Brownian motion itself too: a big
+molecule in the middle of the gas, kicked and turned by every molecule that hits it, with a gold trail of
+its random walk.
+
+<img src="Screenshot_20261207-211143.png" width="320" alt="3Dsimul on a phone: a big gold molecule among hot red gas molecules, with the trail of its random walk">
+
 - **Run it in a browser:** [zorand.github.io/Petnica/3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html).
-  It's one HTML file, with nothing to install or build.
+  It's one HTML file, with nothing to install or build, and it fills the browser window.
 - **Android:** [3Dsimul: Brownian Motion on Google Play](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (in review as of December 2026).
 - **The 1991 original:** the Turbo C source [`3dsimul.c`](3dsimul.c) and the [original readme](3dsimul.readme.txt).
@@ -73,8 +79,9 @@ both conserved.
 
 - Each ball is one molecule at its real kinetic diameter. The default is hydrogen, H₂, 290 pm across.
 - **Settings** has Temperature (K), Pressure (kPa), Time step (fs: the real time per step, default 64, so
-  everything runs about 10¹² times slower than reality), Screen width (pm), Relative molecular mass and
-  Molecule diameter (pm).
+  everything runs about 10¹² times slower than reality), Screen width (pm), Relative molecular mass,
+  Molecule diameter (pm), View angle (degrees) and View depth (pm), and the two Brownian particle settings
+  below.
 - The number of molecules follows from the ideal gas law, N = PV/kT (2 to 99,999). Speeds are
   Maxwell-distributed for the chosen temperature and mass.
 - The box is open, like a window into a larger gas. Molecules enter through every face of the pyramid,
@@ -82,6 +89,18 @@ both conserved.
   density stays uniform from front to back.
 - Collisions use a spatial hash grid, O(n) per step. Fast molecules move in substeps of at most
   0.4 diameters, so they can't pass through each other.
+
+**The Brownian particle**
+
+- Set **Brownian particle (pm)** to its size (0 turns it off) and **Particle rel. mass** to its mass
+  (default 100). Try 4000 pm with a denser gas, for example 2000 kPa.
+- It is a big molecule: a rigid chain of about a hundred atoms, folded at random like a globular protein.
+  It starts at rest in the middle of the view, half way back, and stays near that depth.
+- Every molecule that hits one of its atoms bounces off elastically and gives it a kick and a spin, so it
+  drifts and tumbles. More hits from one side push it the other way, until the other side catches up.
+  At 4000 pm it is hit about 4 times a second at 500 kPa and about 19 times a second at 2000 kPa.
+- A gold trail shows its path over the last minute. Molecules in front of it are drawn faded, so the gas
+  doesn't hide it.
 
 **The D panel (press D)**
 
@@ -99,8 +118,9 @@ both conserved.
 - The gas colour follows the measured temperature: icy blue when cold, blue at room temperature, red when
   hot (mostly red at 1000 K).
 - Every collision flashes both molecules and plays a click, panned and louder when the collision is near.
-- **Slow-motion replay** (the hourglass button or U): the view zooms in on every collision and replays it
-  about 6 times slower, then zooms out.
+- **Slow-motion replay** (the hourglass button or U): at most every 3 seconds, the view turns to the
+  nearest collision, zooms in and replays it about 6 times slower, then zooms out. The colliding pair is
+  drawn solid and bright, and every other molecule is faded.
 - **Simulated space**, a link in the 3Dsimul box: an outside view of the whole
   simulated volume (the cut pyramid, the eye and the molecules) that turns by itself. Drag it to turn it
   yourself. Subtitles under it tell the story of the project and the physics, and you can step through
@@ -142,7 +162,9 @@ The fixed physics was checked numerically, with headless test runs of the real p
    the molecules' own size matters, and the pressure reads about 1.6 times the ideal-gas value, as hard
    spheres should. A closed box would read higher, about 1.9 times by the Carnahan–Starling equation. In
    the open box, molecules near the faces have no partners outside to collide with.
-4. **On screen.** Every change was also checked by driving the page in a headless browser at phone and
+4. **The Brownian particle.** 2,000 random hits on the big molecule conserved the total energy
+   (the molecule's, plus the big molecule's movement and spin) to 10⁻¹⁵.
+5. **On screen.** Every change was also checked by driving the page in a headless browser at phone and
    desktop sizes, in portrait and landscape, with screenshots.
 
 ---
