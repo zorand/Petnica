@@ -76,6 +76,20 @@
   #trans[hidden] { display: none; }
   #trans input { width: 110px; margin: 0; accent-color: #fcfc54; touch-action: none; }
   #trans output { text-align: right; color: #fcfc54; }
+  /* the embed's D panel (Zoran 2026-12-08): the measured gas on top, then one slider per setting, x closes it */
+  #dpanel { position: absolute; left: 1.6%; bottom: calc(100% * 20 / 350 + 8px); padding: 8px 12px 10px; border-radius: 8px;
+            background: rgba(10, 10, 30, .72); border: 1px solid rgba(132, 132, 252, .35); color: #d8d8fc;
+            font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; max-height: calc(100% - 24px); overflow: auto;
+            -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  #dpanel[hidden] { display: none; }
+  #dpanel .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  #dpanel .ro { color: #fc8c8c; white-space: pre; }
+  #dpanel .x { background: none; border: 0; color: #d8d8fc; font: 16px/1 system-ui, sans-serif; cursor: pointer; padding: 0 2px; }
+  #dpanel .x:hover { color: #fcfc54; }
+  #dpanel .g { display: grid; grid-template-columns: auto 120px 5.5em; gap: 10px 8px; align-items: center; }
+  #dpanel input { width: 120px; margin: 0; accent-color: #fcfc54; touch-action: none; }
+  #dpanel output { text-align: right; color: #fcfc54; }
+  #dpanel .off { opacity: .4; }
   @media (hover: hover) and (pointer: fine) { .h { width: 36px; height: 36px; font-size: 14px; } #sound { font-size: 16px; } }
 </style>
 </head>
@@ -113,6 +127,10 @@
           <path d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z" fill="currentColor" opacity=".75"/>
         </svg>
       </button>
+    <div id="dpanel" hidden>
+      <div class="hd"><span class="ro" id="dpRo"></span><button class="x" id="dpX" tabindex="-1" aria-label="x">&#x2715;</button></div>
+      <div class="g" id="dpG"></div>
+    </div>
     <div id="trans" hidden>
       <span id="trPl"></span><input tabindex="-1" type="range" id="trP" min="0" max="95" step="1"><output id="trPv"></output>
       <span id="trMl"></span><input tabindex="-1" type="range" id="trM" min="0" max="95" step="1"><output id="trMv"></output>
@@ -264,7 +282,7 @@ const TXT = {
     front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ',
     sure: 'Da li ste sigurni?', yes: 'Da', no: 'Ne',
     newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
-    perfMol: 'molekula', perfStep: 'ms/korak', trT: 'Providnost', trP: 'Providnost cestice', trM: 'Providnost molekula',
+    perfMol: 'molekula', perfStep: 'ms/korak', trT: 'Providnost', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Molekulska masa gasa', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice'], trP: 'Providnost cestice', trM: 'Providnost molekula',
     keys: ['Razmak: start/pauza   D: panel gasa   R: ponovo', 'U: usporeno   Z: zvuk   F: ceo ekran', 'L: jezik   Strelice, Enter: meni   Esc: nazad'],
     play: 'Nastavi (razmak)', pauseT: 'Pauza (razmak)', soundOn: 'Zvuk sudara: ukljucen (Z)', soundOff: 'Zvuk sudara: iskljucen (Z)',
     replayOn: 'Usporeni snimak sudara: ukljucen (U)', replayOff: 'Usporeni snimak sudara: iskljucen (U)',
@@ -295,7 +313,7 @@ const TXT = {
     front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ',
     sure: 'Да ли сте сигурни?', yes: 'Да', no: 'Не',
     newSet: 'Нова подешавања: симулација почиње из почетка', dos: 'Додир или било који тастер: поново покрени 3DSIMUL',
-    perfMol: 'молекула', perfStep: 'ms/корак', trT: 'Провидност', trP: 'Провидност честице', trM: 'Провидност молекула',
+    perfMol: 'молекула', perfStep: 'ms/корак', trT: 'Провидност', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Молекулска маса гаса', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице'], trP: 'Провидност честице', trM: 'Провидност молекула',
     keys: ['Размак: старт/пауза   D: панел гаса   R: поново', 'U: успорено   Z: звук   F: цео екран', 'L: језик   Стрелице, Enter: мени   Esc: назад'],
     play: 'Настави (размак)', pauseT: 'Пауза (размак)', soundOn: 'Звук судара: укључен (Z)', soundOff: 'Звук судара: искључен (Z)',
     replayOn: 'Успорени снимак судара: укључен (U)', replayOff: 'Успорени снимак судара: искључен (U)',
@@ -326,7 +344,7 @@ const TXT = {
     front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ',
     sure: 'Are you sure?', yes: 'Yes', no: 'No',
     newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
-    perfMol: 'molecules', perfStep: 'ms/step', trT: 'Transparency', trP: 'Particle transparency', trM: 'Molecule transparency',
+    perfMol: 'molecules', perfStep: 'ms/step', trT: 'Transparency', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas molecular mass', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency'], trP: 'Particle transparency', trM: 'Molecule transparency',
     keys: ['Space: start/pause   D: gas panel   R: restart', 'U: slow motion   Z: sound   F: full screen', 'L: language   Arrows, Enter: menu   Esc: back'],
     play: 'Continue (Space)', pauseT: 'Pause (Space)', soundOn: 'Collision sound: on (Z)', soundOff: 'Collision sound: off (Z)',
     replayOn: 'Slow-motion collision replay: on (U)', replayOff: 'Slow-motion collision replay: off (U)',
@@ -1546,7 +1564,7 @@ function drawSim(alpha) {
     balls[o + 2] = z * kx;                       // round on screen: the old ry = rx*15/20 undid VGA's tall pixels
     balls[o + 3] = Math.max(0, Math.min(1, mz / zmax));
     balls[o + 4] = m.fl; balls[o + 6] = 0;
-    balls[o + 5] = bS.some(c => mz > c[3] && (x - c[0]) ** 2 + (y - c[1]) ** 2 < (z + c[2]) ** 2) ? 1 - trMol / 100 : 1;
+    balls[o + 5] = bS.some(c => mz > c[3] && (x - c[0]) ** 2 + (y - c[1]) ** 2 < (z + c[2]) ** 2) ? 1 - (EMBED ? 0 : trMol) / 100 : 1;
     ballCount++;
   }
   while (ai < atoms.length) atomBall();
@@ -1568,6 +1586,7 @@ function fmtTime(t) {                           // seconds -> fs / ps / ns
   return fmt(t * 1e9, 3) + ' ns';
 }
 function drawDijagram() {                       // D: measured mean speed, temperature, pressure, real time
+  if (EMBED) return;                             // the embed has its own (HTML) panel: dpTick()
   const now = performance.now();
   if (!shown || now - shown.at >= 200) {
     if (win.n) shown = { at: now, v: win.v / win.n, T: win.T / win.n, P: win.P / win.n, t: simTime };
@@ -1615,7 +1634,7 @@ const BARS = [{ x: 34, x0: 20, x1: 86 }, { x: 100, x0: 87, x1: 151 }, { x: 165, 
 let barDrag = null, suppressClick = false;
 function barAt(x, y) {
   [x, y] = toPanel(x, y);
-  if (state !== 'sim' || pr !== 1 || y < 262 || y > 326) return -1;
+  if (EMBED || state !== 'sim' || pr !== 1 || y < 262 || y > 326) return -1;
   return BARS.findIndex(b => x >= b.x0 && x <= b.x1);
 }
 function setTemp(Tn) {
@@ -2021,7 +2040,7 @@ canvas.addEventListener('click', e => {
       const k = Math.min(NM, Math.max(1, Math.floor(x / (SW / NM)) + 1));
       if (k === 4) setPaused(!paused); else if (k === 5) quit(); else openFromSim(k);
     }
-    else if (pr === 1 && (([px, py]) => px >= 11 && px <= 221 && py >= 231 && py <= 325)(toPanel(x, y))) pr = -1;   // tap on the D panel hides it
+    else if (!EMBED && pr === 1 && (([px, py]) => px >= 11 && px <= 221 && py >= 231 && py <= 325)(toPanel(x, y))) pr = -1;   // tap on the D panel hides it
     else setPaused(!paused);                                                        // anywhere else: pause / continue
   }
 });
@@ -2072,11 +2091,69 @@ for (const [id, get, set, key] of [['trP', () => trBP, v => { trBP = v; }, 'trBP
   el.addEventListener('change', () => el.blur());          // keys go back to the simulation
   for (const ev of ['pointerdown', 'click']) el.addEventListener(ev, e => e.stopPropagation());
 }
+// ---- the embed's D panel: measured v, T, P, time on top; sliders for T, P, window width, gas Mr, the particles
+// (count, diameter, mass, transparency). Window width, count and diameter start the gas over (on release).
+const dpEl = document.getElementById('dpanel'), dpRo = document.getElementById('dpRo'), dpG = document.getElementById('dpG');
+const scrDef = () => 1856 * SW / 640;                                   // the default window width, pm
+const bpMaxPm = n => { geom(); return 0.8 * Math.min(depthPm, Math.max(xmax + NW, ymax + NH) / 2 / Math.max(1, n) * unitM() * 1e12); };
+const lg = (a, b) => ({ to: v => (Math.log(v) - Math.log(a)) / (Math.log(b) - Math.log(a)), from: t => a * Math.pow(b / a, t) });
+const DP = [
+  { get: () => Tset, set: v => setTemp(v), rng: () => lg(10, 5000), f: v => v.toFixed(0) },
+  { get: () => Pset, set: v => setPressure(v), rng: () => lg(10, 20000), f: v => v < 1000 ? v.toFixed(0) : v.toFixed(-2) },
+  { get: () => scrPm * SW / 640, rng: () => lg(scrDef(), 5 * scrDef()), f: v => v.toFixed(0), reset: true,
+    set: v => {                                   // the whole space grows: width and depth (balls shrink with it)
+      const old = [scrPm, depthPm]; scrPm = v * 640 / SW; depthPm = 7250 * v / scrDef(); derive();
+      if (nFor() > 99999) { [scrPm, depthPm] = old; derive(); }
+    } },
+  { get: () => Mr, set: v => { Mr = Math.round(v); derive(); }, rng: () => lg(1, 300), f: v => v.toFixed(0) },
+  { get: () => bpN, rng: () => ({ to: v => v / 2, from: t => Math.round(t * 2) }), f: v => String(v), step: 0.5, reset: true,
+    set: v => { bpN = v; const mx = bpMaxPm(bpN); if (bpPm > mx) bpPm = Math.max(3 * dpm, Math.floor(mx / 100) * 100); derive(); } },
+  { get: () => bpPm, rng: () => lg(3 * dpm, Math.max(3 * dpm + 1, bpMaxPm(bpN))), f: v => v.toFixed(0), reset: true, part: true,
+    set: v => { bpPm = Math.round(v / 10) * 10; derive(); } },
+  { get: () => bpMr, set: v => { bpMr = Math.round(v); derive(); }, rng: () => lg(1, 100000), f: v => v.toFixed(0), part: true },
+  { get: () => trBP, set: v => { trBP = Math.round(v); localStorage.setItem('krc.3dsimul.trBP', trBP); },
+    rng: () => ({ to: v => v / 95, from: t => t * 95 }), f: v => v.toFixed(0) + '%', part: true },
+];
+const dpRows = DP.map((d, i) => {
+  const lab = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
+  inp.type = 'range'; inp.min = 0; inp.max = 1; inp.step = d.step || 0.001; inp.tabIndex = -1;
+  dpG.append(lab, inp, out);
+  inp.addEventListener('input', () => { d.set(d.rng().from(+inp.value)); out.textContent = d.f(d.get()); if (!d.reset) dpSync(i); });
+  inp.addEventListener('change', () => { if (d.reset) { resetSim(); dpSync(); } inp.blur(); });
+  for (const ev of ['pointerdown', 'click']) inp.addEventListener(ev, e => e.stopPropagation());
+  return { lab, inp, out };
+});
+function dpSync(skip) {                           // sliders and values from the current settings
+  DP.forEach((d, i) => {
+    const r = dpRows[i];
+    if (i !== skip) r.inp.value = Math.max(0, Math.min(1, d.rng().to(d.get())));
+    r.out.textContent = d.f(d.get());
+    const off = !!(d.part && !bpN); r.lab.classList.toggle('off', off); r.inp.disabled = off; r.out.classList.toggle('off', off);
+  });
+}
+function dpLabels() { DP.forEach((d, i) => { dpRows[i].lab.textContent = L().dp[i]; }); }
+let dpShown = null, dpOpen = false;
+function dpTick() {                               // the measured values, 200 ms means (as the 1991-style panel)
+  const vis = EMBED && state === 'sim' && pr === 1 && !replay;
+  if (dpEl.hidden === vis) { dpEl.hidden = !vis; if (vis) dpSync(); }
+  if (!vis) return;
+  const now = performance.now();
+  if (dpShown && now - dpShown.at < 200) return;
+  if (win.n) dpShown = { at: now, v: win.v / win.n, T: win.T / win.n, P: win.P / win.n, t: simTime };
+  else dpShown = { at: now, v: dpShown ? dpShown.v : Vsr, T: dpShown ? dpShown.T : T, P: dpShown ? dpShown.P : P, t: simTime };
+  win = { v: 0, T: 0, P: 0, n: 0 };
+  const p = dpShown.P;
+  dpRo.textContent = 'v=' + fmt(dpShown.v, 0) + ' m/s   T=' + fmt(dpShown.T, 1) + ' K\nP=' +
+    (p < 1e7 ? fmt(p / 1e3, 1) + ' kPa' : fmt(p / 1e6, 1) + ' MPa') + '   t=' + fmtTime(dpShown.t);
+}
+document.getElementById('dpX').addEventListener('click', e => { e.stopPropagation(); pr = -1; });
+dpEl.addEventListener('click', e => e.stopPropagation());
 function applyLangUI() {
   document.documentElement.lang = uiLang() === 'sr' ? 'sr-Latn' : uiLang();
   resetBtn.title = L().reset; gaugeBtn.title = L().gauge; soundBtn.title = L().sound;
   transBtn.title = transBtn.ariaLabel = L().trT;
   for (const [id, i] of [['aboutBtn', 0], ['spaceBtn', 1]]) { const b = document.getElementById(id); if (b) b.title = b.ariaLabel = L().menu[i]; }
+  dpLabels();
   document.getElementById('trPl').textContent = L().trP; document.getElementById('trMl').textContent = L().trM;
   const fb = document.getElementById('full'); if (fb) fb.title = L().full;
   setPaused(paused); setReplay(replayOn);
@@ -2198,7 +2275,8 @@ function frame(now) {
   }
   render(state === 'sim' ? Math.min(1, simAcc / TICK) : 1);
   if (pauseBtn.hidden !== (state !== 'sim')) pauseBtn.hidden = replayBtn.hidden = resetBtn.hidden = state !== 'sim';
-  const tbHide = state !== 'sim' || !BPS.length || !!replay, tHide = tbHide || !transOpen;
+  const tbHide = EMBED || state !== 'sim' || !BPS.length || !!replay, tHide = tbHide || !transOpen;
+  dpTick();
   if (transBtn.hidden !== tbHide) transBtn.hidden = tbHide;
   if (transEl.hidden !== tHide) transEl.hidden = tHide;
   const gHide = state !== 'sim' || pr === 1;
