@@ -11,10 +11,14 @@
 молекул усред гаса, који сваки молекул што га удари погура и заврти, са златним трагом његове насумичне
 путање.
 
-<img src="Screenshot_20261207-211143.png" width="320" alt="3Dsimul на телефону: велики златни молекул међу врелим црвеним молекулима гаса, са трагом насумичне путање">
+<a href="https://zorand.github.io/Petnica/3dsimul-embed.html"><img src="3dsimul-live.gif" width="480" alt="3Dsimul ради: велики златни молекул лута међу плавим молекулима гаса"></a>
+
+*Кликните да покренете симулацију уживо. GitHub не може да је покрене унутар ове странице.*
 
 - **Покрените у прегледачу:** [zorand.github.io/Petnica/3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html).
   То је један HTML фајл, без инсталације и превођења, и попуњава цео прозор прегледача.
+- **Уградите је** у своју страницу (без менија; ? отвара O programu, 3D симулирани простор, D панел гаса):
+  `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html" width="800" height="450" allowfullscreen></iframe>`
 - **Android:** [3Dsimul: Брауново кретање на Google Play-у](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (на прегледу, децембар 2026).
 - **Оригинал из 1991:** изворни код у Turbo C-у [`3dsimul.c`](3dsimul.c) и [оригинални readme](3dsimul.readme.txt).

@@ -12,10 +12,14 @@ Since version 1.1 (December 2026, 35 years after the original) it shows Brownian
 molecule in the middle of the gas, kicked and turned by every molecule that hits it, with a gold trail of
 its random walk.
 
-<img src="Screenshot_20261207-211143.png" width="320" alt="3Dsimul on a phone: a big gold molecule among hot red gas molecules, with the trail of its random walk">
+<a href="https://zorand.github.io/Petnica/3dsimul-embed.html"><img src="3dsimul-live.gif" width="480" alt="3Dsimul running: a big gold molecule drifting among blue gas molecules"></a>
+
+*Click it to run the live simulation. GitHub can't run it inside this page.*
 
 - **Run it in a browser:** [zorand.github.io/Petnica/3dsimul.html](https://zorand.github.io/Petnica/3dsimul.html).
   It's one HTML file, with nothing to install or build, and it fills the browser window.
+- **Embed it** in your own page (no menus; ? opens About, 3D the simulated space, D the gas panel):
+  `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html" width="800" height="450" allowfullscreen></iframe>`
 - **Android:** [3Dsimul: Brownian Motion on Google Play](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (in review as of December 2026).
 - **The 1991 original:** the Turbo C source [`3dsimul.c`](3dsimul.c) and the [original readme](3dsimul.readme.txt).
