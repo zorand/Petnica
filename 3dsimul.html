@@ -118,10 +118,15 @@ const dlg = { s: 1, tx: 0, ty: 0 };             // dialog transform: screen = t 
 // area above the menu bar, as large as fits up to U. The 640x350 window keeps the 1991 positions.
 // the About box grows by three lines listing the keyboard shortcuts (phones can have keyboards too;
 // F, full screen, is left out in the Android app, which is always full screen)
+// Which copy of the page this is. This file is the browser version; the Android and Xcode builds (and
+// `node build.js`, for a browser look) change only this line, to 'android' / 'apple'.
+const PLATFORM = 'web';
+// inside one of the store apps: no full-screen button or F key (the apps are full screen already)
+const NATIVE = PLATFORM !== 'web' || !!(window.AndroidApp || window.IOSApp);
 const KEYS_IN_ABOUT = true, DESK_Y1 = KEYS_IN_ABOUT ? 290 : 241;
-const DLG_BOX = { desk: [175, 100, 490, DESK_Y1], settings: [100, 50, 305, 305] };
+const DLG_BOX = { desk: [175, 100, 490, DESK_Y1], settings: [100, 50, 305, 345] };
 function fitDlg() {
-  if (U === 1 && SW === 640 && SH === 350) { dlg.s = 1; dlg.tx = 0; dlg.ty = 0; return; }
+  if (U === 1 && SW === 640 && SH === 350) { dlg.s = 1; dlg.tx = 0; dlg.ty = state === 'settings' ? -20 : 0; return; }   // settings grew two rows (Brownian particle): lifted clear of the menu bar
   const b = DLG_BOX[state === 'settings' ? 'settings' : 'desk'];
   const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, A = SH - MB;
   dlg.s = Math.min(U, (SW - 16) / w, (A - 16) / h);
@@ -227,9 +232,9 @@ const TXT = {
     title: 'Simulacija Braunovog kretanja', link: 'Simulirani prostor', lang: 'Srpski', styles: ['Moderno', 'Retro'], eye: 'oko',
     setTitle: 'PODESAVANJE:', count: 'Broj molekula: ', bad: 'Los unos',
     labels: ['Temperatura (K):', 'Pritisak (kPa):', 'Korak vremena (fs):', 'Sirina ekrana (pm):',
-             'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Ugao pogleda (stepeni):', 'Dubina pogleda (pm):', 'Povratak u meni:'],
+             'Relativna molekulska masa:', 'Precnik molekula (pm):', 'Ugao pogleda (stepeni):', 'Dubina pogleda (pm):', 'Braunova cestica (pm):', 'Rel. masa cestice:', 'Povratak u meni:'],
     pause: 'PAUZA', replay: 'SUDAR  usporeno ', space: 'SIMULIRANI PROSTOR', back: 'zadnji zid ',
-    front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ', spaceExit: 'Vuci: okreni - Tekst: levo/desno - Dodir: nazad',
+    front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ',
     sure: 'Da li ste sigurni?', yes: 'Da', no: 'Ne',
     newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
     perfMol: 'molekula', perfStep: 'ms/korak',
@@ -249,6 +254,7 @@ const TXT = {
       'Panel D meri brzinu, temperaturu i pritisak iz samog kretanja molekula. Pritisak sadrzi i doprinos sudara izmedju molekula.',
       'Temperatura, brzina i pritisak mogu da se menjaju interaktivno: u panelu D povucite stubic gore ili dole. Sto je temperatura veca, boja se menja prema crvenoj, a sto je manja, molekuli su plavlji.',
       'U Podesavanju moze da se promeni relativna molekulska masa (npr. 4 za helijum, 28 za azot), precnik molekula, kao i ugao i dubinu pogleda.',
+      'Braunova cestica (Podesavanje, precnik u pm, npr. 4000) je veliki molekul, lanac zlatnih atoma u sredini prostora. Svaki udar ga malo pogura i zavrti, a zlatna linija pokazuje njegovu nasumicnu putanju. Najbolje se vidi u guscem gasu, na primer na 2000 kPa.',
       'Na svake 3 sekunde jedan sudar se prikazuje uvelicano i usporeno (dugme U), a ovaj prikaz pokazuje ceo simulirani prostor spolja.',
     ],
   },
@@ -257,9 +263,9 @@ const TXT = {
     title: 'Симулација Брауновог кретања', link: 'Симулирани простор', lang: 'Српски', styles: ['Модерно', 'Ретро'], eye: 'око', byline: 'Програм написао Зоран Димитријевић',
     setTitle: 'ПОДЕШАВАЊЕ:', count: 'Број молекула: ', bad: 'Лош унос',
     labels: ['Температура (K):', 'Притисак (kPa):', 'Корак времена (fs):', 'Ширина екрана (pm):',
-             'Релативна молекулска маса:', 'Пречник молекула (pm):', 'Угао погледа (степени):', 'Дубина погледа (pm):', 'Повратак у мени:'],
+             'Релативна молекулска маса:', 'Пречник молекула (pm):', 'Угао погледа (степени):', 'Дубина погледа (pm):', 'Браунова честица (pm):', 'Рел. маса честице:', 'Повратак у мени:'],
     pause: 'ПАУЗА', replay: 'СУДАР  успорено ', space: 'СИМУЛИРАНИ ПРОСТОР', back: 'задњи зид ',
-    front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ', spaceExit: 'Вуци: окрени - Текст: лево/десно - Додир: назад',
+    front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ',
     sure: 'Да ли сте сигурни?', yes: 'Да', no: 'Не',
     newSet: 'Нова подешавања: симулација почиње из почетка', dos: 'Додир или било који тастер: поново покрени 3DSIMUL',
     perfMol: 'молекула', perfStep: 'ms/корак',
@@ -279,6 +285,7 @@ const TXT = {
       'Панел D мери брзину, температуру и притисак из самог кретања молекула. Притисак садржи и допринос судара између молекула.',
       'Температура, брзина и притисак могу да се мењају интерактивно: у панелу D повуците стубић горе или доле. Што је температура већа, боја се мења према црвеној, а што је мања, молекули су плављи.',
       'У Подешавању може да се промени релативна молекулска маса (нпр. 4 за хелијум, 28 за азот), пречник молекула, као и угао и дубину погледа.',
+      'Браунова честица (Подешавање, пречник у pm, нпр. 4000) је велики молекул, ланац златних атома у средини простора. Сваки удар га мало погура и заврти, а златна линија показује његову насумичну путању. Најбоље се види у гушћем гасу, на пример на 2000 kPa.',
       'На сваке 3 секунде један судар се приказује увеличано и успорено (дугме U), а овај приказ показује цео симулирани простор споља.',
     ],
   },
@@ -287,9 +294,9 @@ const TXT = {
     title: 'Simulation of Brownian Motion', link: 'Simulated space', lang: 'English', styles: ['Modern', 'Retro'], eye: 'eye',
     setTitle: 'SETTINGS:', count: 'Molecules: ', bad: 'Bad input',
     labels: ['Temperature (K):', 'Pressure (kPa):', 'Time step (fs):', 'Screen width (pm):',
-             'Relative molecular mass:', 'Molecule diameter (pm):', 'View angle (degrees):', 'View depth (pm):', 'Back to menu:'],
+             'Relative molecular mass:', 'Molecule diameter (pm):', 'View angle (degrees):', 'View depth (pm):', 'Brownian particle (pm):', 'Particle rel. mass:', 'Back to menu:'],
     pause: 'PAUSE', replay: 'COLLISION  slowed ', space: 'SIMULATED SPACE', back: 'back wall ',
-    front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ', spaceExit: 'Drag: turn - Text: left/right - Tap: back',
+    front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ',
     sure: 'Are you sure?', yes: 'Yes', no: 'No',
     newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
     perfMol: 'molecules', perfStep: 'ms/step',
@@ -309,6 +316,7 @@ const TXT = {
       'The D panel measures speed, temperature and pressure from the motion of the molecules. The pressure includes the contribution of collisions between molecules.',
       'Temperature, speed and pressure can be changed interactively: drag a bar in the D panel up or down. The hotter the gas, the more the colour turns to red; the colder it is, the bluer the molecules.',
       'In Settings you can change the relative molecular mass (e.g. 4 for helium, 28 for nitrogen), the molecule diameter, and the view angle and depth.',
+      'The Brownian particle (Settings, diameter in pm, e.g. 4000) is a big molecule, a chain of gold atoms in the middle of the space. Every hit nudges and turns it, and the gold line traces its random path. It shows best in a denser gas, for example at 2000 kPa.',
       'Every 3 seconds one collision is replayed zoomed in and in slow motion (U button), and this view shows the whole simulated space from outside.',
     ],
   },
@@ -348,6 +356,12 @@ let xmaxReg = 6400, ymaxReg = 3480;   // 1991 far wall (no longer used for the b
 // the space reaches behind the screen. The defaults reproduce the 1991 box: far wall ~10x the screen (a ~98
 // degree wide-angle view, eye ~280 units in front of the screen) and depth 2500 units (7250 pm).
 let fovDeg = 98, depthPm = 7250;
+// Brownian particle (Zoran 2026-12-08): one big sphere among the molecules, its diameter in pm (0 = none) and
+// its relative mass (like Mr). Every molecule that hits it gives it a kick: more hits from the left and it
+// drifts right, until the right side catches up. Its mass is set apart from its size: with the density of a
+// molecule it would be ~100x heavier, and with the few hits per second a simulated gas can give, it would
+// barely move or just coast; a real pollen grain is ~10^10 times heavier and is hit ~10^20 times a second.
+let bpPm = 0, bpMr = 100;
 // Near wall (the screen) in world units: SW wide and as tall as the viewport's shape, so that x and y have
 // the same scale on screen (it used to be SH tall, squeezed into the shorter viewport by ~6%).
 let NW = 640, NH = 329;
@@ -371,7 +385,65 @@ function derive() {
   geom();
   brmol = Math.max(2, Math.round(nFor()));
   brzmol = vrmsSet() * dtfs * 1e-15 / (unitM() * Math.SQRT2);
+  BP.on = bpPm > 0; BP.mu = bpMr / Mr;
+  if (BP.on) bpBuild(bpPm * 1e-12 / unitM());
 }
+// The Brownian particle is a big molecule: a rigid, folded chain of atoms (beads), so it is hit all over and
+// both drifts and tumbles. Position (x, y, z) is its centre of mass as for a molecule; velocity V and angular
+// velocity w are in collision space (z scaled by poz, where the gas is isotropic); q is its orientation; the
+// atoms' offsets o are in its own frame. Mass is in molecule masses (mu).
+const BP = { on: false, D: 0, b: 0, mu: 1, o: [], wa: [], key: '', x: 0, y: 0, z: 0, Vx: 0, Vy: 0, Vz: 0, px: 0, py: 0, pz: 0,
+             q: [1, 0, 0, 0], pq: [1, 0, 0, 0], w: [0, 0, 0], Ii: [1, 0, 0, 0, 1, 0, 0, 0, 1], trail: [], hits: 0 };
+// rotation matrix of a unit quaternion [w, x, y, z], row-major: world = M . body
+function qmat(q) {
+  const [w, x, y, z] = q;
+  return [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
+          2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
+          2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)];
+}
+// The shape: a chain of atoms (diameter b, bonded 0.8 b apart) folded at random inside a sphere of diameter D,
+// like a globular protein. A fixed seed, so the same size always gives the same molecule.
+function bpBuild(D) {
+  const key = D.toFixed(3) + '/' + R.toFixed(3) + '/' + BP.mu;
+  if (key === BP.key) return;
+  BP.key = key;
+  let seed = 1991;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const b = Math.max(2 * R, D / 7), rmax = (D - b) / 2, want = Math.max(8, Math.min(400, Math.round(0.33 * (D / b) ** 3)));
+  const A = [[0, 0, 0]];
+  let cur = 0;
+  for (let guard = 0; A.length < want && guard < 50000; guard++) {
+    let ok = false;
+    for (let t = 0; t < 30 && !ok; t++) {
+      let ux = rnd() * 2 - 1, uy = rnd() * 2 - 1, uz = rnd() * 2 - 1; const l = Math.hypot(ux, uy, uz);
+      if (l < 0.1 || l > 1) continue;
+      const c = A[cur], P = [c[0] + ux / l * 0.8 * b, c[1] + uy / l * 0.8 * b, c[2] + uz / l * 0.8 * b];
+      if (Math.hypot(...P) > rmax) continue;
+      if (A.some((a, j) => j !== cur && (a[0] - P[0]) ** 2 + (a[1] - P[1]) ** 2 + (a[2] - P[2]) ** 2 < (0.78 * b) ** 2)) continue;
+      A.push(P); cur = A.length - 1; ok = true;
+    }
+    if (!ok) cur = Math.floor(rnd() * A.length);   // stuck: branch off from another atom
+  }
+  const n = A.length, cm = [0, 1, 2].map(k => A.reduce((t, a) => t + a[k], 0) / n);
+  BP.o = A.flatMap(a => [a[0] - cm[0], a[1] - cm[1], a[2] - cm[2]]);
+  BP.wa = new Array(n * 3).fill(0);
+  BP.b = b;
+  let rr = 0; for (let i = 0; i < n; i++) rr = Math.max(rr, Math.hypot(BP.o[i * 3], BP.o[i * 3 + 1], BP.o[i * 3 + 2]));
+  BP.D = 2 * rr + b;                               // bounding sphere
+  // inertia tensor (atoms as solid spheres of mass mu/n), inverted
+  const m = BP.mu / n, I = [0, 0, 0, 0, 0, 0, 0, 0, 0], s0 = 0.4 * m * (b / 2) ** 2;
+  for (let i = 0; i < n; i++) {
+    const x = BP.o[i * 3], y = BP.o[i * 3 + 1], z = BP.o[i * 3 + 2], r2 = x * x + y * y + z * z;
+    I[0] += m * (r2 - x * x) + s0; I[4] += m * (r2 - y * y) + s0; I[8] += m * (r2 - z * z) + s0;
+    I[1] -= m * x * y; I[2] -= m * x * z; I[5] -= m * y * z;
+  }
+  I[3] = I[1]; I[6] = I[2]; I[7] = I[5];
+  const [a, bb, c, d, e, f, g, h, k] = I, det = a * (e * k - f * h) - bb * (d * k - f * g) + c * (d * h - e * g);
+  BP.Ii = [(e * k - f * h) / det, (c * h - bb * k) / det, (bb * f - c * e) / det,
+           (f * g - d * k) / det, (a * k - c * g) / det, (c * d - a * f) / det,
+           (d * h - e * g) / det, (bb * g - a * h) / det, (a * e - bb * d) / det];
+}
+const BP_TRAIL = 1200, BP_GHOST = 0.25;                             // steps of its path drawn behind it (60 s at 20 Hz)
 derive();
 const M = [];
 function ensureM(n) {                           // no fixed array of 100 any more: grows with the molecule count
@@ -479,10 +551,10 @@ function fillUniform(m) {
 }
 function spawnF(m, n, initial) {
   // with thousands of molecules the O(n) overlap test per try gets expensive; the collision step sorts it out
-  const check = n <= 2000, tries = check ? 30 : 1;
+  const check = n <= 2000, tries = check ? 30 : BP.on ? 10 : 1;
   for (let t = 0; t < tries; t++) {
     if (initial) fillUniform(m); else inflow(m);
-    if (!check || !overlapsF(m, n)) break;
+    if ((!check || !overlapsF(m, n)) && !bpOverlaps(m)) break;
   }
   fresh(m); m.fl = 0; m.gen++;                   // gen: replay won't interpolate across a respawn
 }
@@ -527,11 +599,101 @@ function collideAll(n, p) {
     }
   }
 }
+// ---------------------------------------------------------------- the Brownian particle
+// atom offsets in collision space for orientation q (into out)
+function bpAtoms(q, out) {
+  const M3 = qmat(q), o = BP.o;
+  for (let i = 0; i < o.length; i += 3) {
+    const x = o[i], y = o[i + 1], z = o[i + 2];
+    out[i] = M3[0] * x + M3[1] * y + M3[2] * z; out[i + 1] = M3[3] * x + M3[4] * y + M3[5] * z; out[i + 2] = M3[6] * x + M3[7] * y + M3[8] * z;
+  }
+  return out;
+}
+function bpOverlaps(m) {
+  if (!BP.on) return false;
+  const p = pozF(), c = (R + BP.D) / 2, dx = m.x - BP.x, dy = m.y - BP.y, dz = p * (m.z - BP.z);
+  if (dx * dx + dy * dy + dz * dz > c * c) return false;
+  const cb = (R + BP.b) / 2 * 1.05, A = BP.wa;
+  for (let i = 0; i < A.length; i += 3) if ((dx - A[i]) ** 2 + (dy - A[i + 1]) ** 2 + (dz - A[i + 2]) ** 2 < cb * cb) return true;
+  return false;
+}
+// In the middle of the view, half way back (Zoran), not moving, slowly turning; the gas does the rest.
+function bpPlace() {
+  BP.z = zmax / 2; const b = boundsF(BP.z);
+  BP.x = (b[0] + b[1]) / 2; BP.y = (b[2] + b[3]) / 2;
+  BP.Vx = BP.Vy = BP.Vz = 0; BP.w = [0, 0, 0];
+  BP.q = [1, 0, 0, 0]; BP.pq = BP.q.slice();
+  bpAtoms(BP.q, BP.wa);
+  BP.px = BP.x; BP.py = BP.y; BP.pz = BP.z; BP.trail = []; BP.hits = 0;
+}
+// where the atoms are drawn at a (0..1) of the step: centre lerped, orientation nlerped; world x, y, z
+function bpWorld(a, cx, cy, cz, q0, q1) {
+  const p = pozF(), dot = q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3], sg = dot < 0 ? -1 : 1;
+  const q = q0.map((v, i) => v + (sg * q1[i] - v) * a), l = Math.hypot(...q);
+  const A = bpAtoms(q.map(v => v / l), new Array(BP.o.length)), out = [];
+  for (let i = 0; i < A.length; i += 3) out.push([cx + A[i], cy + A[i + 1], cz + A[i + 2] / p]);
+  return out;
+}
+let bpIw = [1, 0, 0, 0, 1, 0, 0, 0, 1];             // inverse inertia in world axes, for this substep
+function bpTurn(s) {                                // integrate the orientation over a substep, update atoms + bpIw
+  const [wx, wy, wz] = BP.w, q = BP.q, h = 0.5 * s;
+  const n = [q[0] + h * (-wx * q[1] - wy * q[2] - wz * q[3]), q[1] + h * (wx * q[0] + wy * q[3] - wz * q[2]),
+             q[2] + h * (wy * q[0] + wz * q[1] - wx * q[3]), q[3] + h * (wz * q[0] + wx * q[2] - wy * q[1])];
+  const l = Math.hypot(...n); BP.q = n.map(v => v / l);
+  bpAtoms(BP.q, BP.wa);
+  const Rm = qmat(BP.q), I = BP.Ii, T = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) T[i * 3 + j] = Rm[i * 3] * I[j] + Rm[i * 3 + 1] * I[3 + j] + Rm[i * 3 + 2] * I[6 + j];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) bpIw[i * 3 + j] = T[i * 3] * Rm[j * 3] + T[i * 3 + 1] * Rm[j * 3 + 1] + T[i * 3 + 2] * Rm[j * 3 + 2];
+}
+// Elastic hit of molecule m (mass 1) on one atom of the big molecule (mass mu, inertia I): the impulse J along
+// the line of centres pushes the molecule out and gives the big one both a kick (J/mu) and a spin (I^-1 r x J).
+function bpHit(m, p) {
+  const c = (R + BP.D) / 2;
+  const dx = m.x - BP.x; if (dx > c || dx < -c) return;
+  const dy = m.y - BP.y; if (dy > c || dy < -c) return;
+  const dz = p * (m.z - BP.z);
+  if (dx * dx + dy * dy + dz * dz > c * c) return;
+  const cb = (R + BP.b) / 2, A = BP.wa, hb = BP.b / 2, W = BP.w, I = bpIw;
+  for (let i = 0; i < A.length; i += 3) {
+    const ex = dx - A[i], ey = dy - A[i + 1], ez = dz - A[i + 2], d2 = ex * ex + ey * ey + ez * ez;
+    if (d2 > cb * cb || d2 === 0) continue;
+    const d = Math.sqrt(d2), nx = ex / d, ny = ey / d, nz = ez / d;
+    const rx = A[i] + nx * hb, ry = A[i + 1] + ny * hb, rz = A[i + 2] + nz * hb;   // contact point, from the centre of mass
+    const vx = BP.Vx + W[1] * rz - W[2] * ry, vy = BP.Vy + W[2] * rx - W[0] * rz, vz = BP.Vz + W[0] * ry - W[1] * rx;
+    const rel = (m.Vx - vx) * nx + (m.Vy - vy) * ny + (m.Vz - vz) * nz;
+    if (rel >= 0) continue;
+    const cx = ry * nz - rz * ny, cy = rz * nx - rx * nz, cz = rx * ny - ry * nx;          // r x n
+    const tx = I[0] * cx + I[1] * cy + I[2] * cz, ty = I[3] * cx + I[4] * cy + I[5] * cz, tz = I[6] * cx + I[7] * cy + I[8] * cz;
+    const K = 1 + 1 / BP.mu + nx * (ty * rz - tz * ry) + ny * (tz * rx - tx * rz) + nz * (tx * ry - ty * rx);
+    const J = -2 * rel / K, Jb = J / BP.mu;
+    m.Vx += J * nx; m.Vy += J * ny; m.Vz += J * nz;
+    BP.Vx -= Jb * nx; BP.Vy -= Jb * ny; BP.Vz -= Jb * nz;
+    W[0] -= J * tx; W[1] -= J * ty; W[2] -= J * tz;
+    waypoint(m); m.fl = 1; BP.hits++;
+    return;
+  }
+}
+// The space is open for molecules, but not for the big molecule: its bounding sphere bounces off the side walls
+// of the frustum, so it stays in view however far it wanders, and in depth it stays near the middle (Zoran).
+function bpWalls(p) {
+  const r = BP.D / 2, z0 = Math.max(zmax * 0.4, r / p), z1 = Math.max(z0, Math.min(zmax * 0.6, zmax - r / p));
+  if (BP.z < z0) { BP.z = z0; BP.Vz = Math.abs(BP.Vz); }
+  if (BP.z > z1) { BP.z = z1; BP.Vz = -Math.abs(BP.Vz); }
+  const b = boundsF(BP.z);
+  if (b[1] - b[0] < 2 * r) BP.x = (b[0] + b[1]) / 2;
+  else if (BP.x < b[0] + r) { BP.x = b[0] + r; BP.Vx = Math.abs(BP.Vx); }
+  else if (BP.x > b[1] - r) { BP.x = b[1] - r; BP.Vx = -Math.abs(BP.Vx); }
+  if (b[3] - b[2] < 2 * r) BP.y = (b[2] + b[3]) / 2;
+  else if (BP.y < b[2] + r) { BP.y = b[2] + r; BP.Vy = Math.abs(BP.Vy); }
+  else if (BP.y > b[3] - r) { BP.y = b[3] - r; BP.Vy = -Math.abs(BP.Vy); }
+}
 let lastSub = 1;
 function tickFixed() {
   ensureM(brmol);
+  if (brm === 0 && BP.on) bpPlace();             // a fresh gas: the particle first, so molecules avoid it
   if (brm < brmol) { for (let i = brm; i < brmol; i++) spawnF(M[i], i, true); brm = brmol; }
   const n = brmol, p = pozF();
+  if (BP.on) { BP.px = BP.x; BP.py = BP.y; BP.pz = BP.z; BP.pq = BP.q.slice(); }
   let vmax = 0;
   for (let i = 0; i < brm; i++) { const m = M[i]; fresh(m); vmax = Math.max(vmax, m.Vx * m.Vx + m.Vy * m.Vy + m.Vz * m.Vz); }
   const sub = Math.max(1, Math.min(64, Math.ceil(Math.sqrt(vmax) * brzmol / (R * 0.4))));
@@ -541,9 +703,15 @@ function tickFixed() {
     for (let i = 0; i < n; i++) { const m = M[i]; m.x += m.Vx * s; m.y += m.Vy * s; m.z += m.Vz * s / p; }
     subT = (k + 1) / sub;
     collideAll(n, p);
+    if (BP.on) {
+      BP.x += BP.Vx * s; BP.y += BP.Vy * s; BP.z += BP.Vz * s / p; bpTurn(s);
+      for (let i = 0; i < n; i++) bpHit(M[i], p);
+      bpWalls(p);
+    }
     for (let i = 0; i < n; i++) if (outsideF(M[i].x, M[i].y, M[i].z)) spawnF(M[i], n);
   }
   povelicini();
+  if (BP.on) { BP.trail.push(BP.x, BP.y, BP.z); if (BP.trail.length > BP_TRAIL * 3) BP.trail.splice(0, BP.trail.length - BP_TRAIL * 3); }
 }
 // Measured, in SI: mean speed, T = m<v^2>/3k and P = (N m <v^2> + sum J.r / dt) / 3V, the kinetic pressure
 // plus the hard-sphere collision virial. Vsr / T / P are exponential averages over ~1 s and ~2 s (gas colour);
@@ -563,7 +731,9 @@ function statsFixed() {
 // ================================================================= screens (redrawn every frame)
 let state = 'menu';         // menu | desk | settings | sim | dos
 let n0 = 1;                 // selected menu item, 1..NM
-const NM = 5;               // O programu | 3Dsimul | Podesavanje | Start/Pauza | Kraj
+// O programu | 3Dsimul | Podesavanje | Start/Pauza | Kraj. iPhone/iPad apps don't quit themselves, so the Apple
+// copy has no Kraj; the browser's Kraj drops to the 1991 C:\PETNICA> prompt, the Android app's closes the app.
+const NM = PLATFORM === 'apple' ? 4 : 5;
 let setW = 0;               // selected settings row, 0..OKROW
 let editing = null;         // { value } while the number editor is open
 let losUnos = false;        // "Los unos" (bad input) box waiting for a key
@@ -602,7 +772,7 @@ function drawDesk() {
   if (KEYS_IN_ABOUT) {
     line(185, 241, 480, 241, LIGHTBLUE);
     L().keys.forEach((k, i) => {
-      if (window.AndroidApp) k = k.replace(/ +F: .+?(?= {3}|$)/, '');
+      if (NATIVE) k = k.replace(/ +F: .+?(?= {3}|$)/, '');
       outtextxy(332 - (textW(k) >> 1), 248 + 13 * i, k, RED);
     });
   }
@@ -667,7 +837,7 @@ function drawSpace() {
   if (land) {
     const sw = Math.min(VW / TU - 20, 600);
     const maxLines = Math.max(...L().subs.map(t => wrapText(t, sw).length));
-    const x0 = 10 + Math.max(...hdr.map(h => textW(h[0]))) * TU + 12, y1 = VH - (20 + 18 + maxLines * 13 + 8) * TU;
+    const x0 = 10 + Math.max(...hdr.map(h => textW(h[0]))) * TU + 12, y1 = VH - (6 + 18 + maxLines * 13 + 8) * TU;
     const rw = VW - x0 - 8, rh = y1 - 8;
     k = 1.35 * Math.min(rw / 2 / rad, rh / 2 / (rad * ASP)); ox = x0 + rw / 2; oy = 4 + rh / 2;   // sphere is loose: 1.35x
   } else {
@@ -679,8 +849,7 @@ function drawSpace() {
   // the text first, so the turning pyramid is drawn over it and never hidden
   ctx.save(); ctx.scale(TU, TU);
   hdr.forEach((h, i) => outtextxy(10, 8 + (i ? 2 + 14 * i : 0), h[0], h[1]));
-  outtextxy(10, VH / TU - 16, L().spaceExit, LIGHTGRAY);
-  drawSubtitles(VW / TU, VH / TU - 20, TU);
+  drawSubtitles(VW / TU, VH / TU - 6, TU);   // (the controls hint line under it was removed: Zoran, 2026-12-07)
   ctx.restore();
   const corners = z => { const b = boundsF(z / p); return [[b[0], b[2], z], [b[1], b[2], z], [b[1], b[3], z], [b[0], b[3], z]]; };
   const far = corners(0).map(c => P(...c)), near = corners(D).map(c => P(...c));
@@ -692,11 +861,13 @@ function drawSpace() {
   // molecules, far (from this view) first
   const dots = [];
   for (let i = 0; i < n; i++) { const m = M[i]; dots.push(P(m.x, m.y, m.z * p)); }
+  if (BP.on && n) for (const [x, y, z] of bpWorld(1, BP.x, BP.y, BP.z, BP.q, BP.q)) { const d = P(x, y, z * p); d.bp = true; dots.push(d); }
   dots.sort((a, b) => a[2] - b[2]);
   const r = Math.max(0.8, (R / 2) * k), [hot, cold] = heat();
   for (const d of dots) {
-    ctx.fillStyle = hot > 0.5 ? '#ff5a3c' : cold > 0.5 ? '#c8e4ff' : '#5a6cff';
-    ctx.beginPath(); ctx.ellipse(d[0], d[1], r, r * ASP, 0, 0, Math.PI * 2); ctx.fill();
+    const rr = d.bp ? Math.max(1, BP.b / 2 * k) : r;
+    ctx.fillStyle = d.bp ? '#f0b030' : hot > 0.5 ? '#ff5a3c' : cold > 0.5 ? '#c8e4ff' : '#5a6cff';
+    ctx.beginPath(); ctx.ellipse(d[0], d[1], rr, rr * ASP, 0, 0, Math.PI * 2); ctx.fill();
   }
   for (let i = 0; i < 4; i++) { seg(far[i], far[(i + 1) % 4], LIGHTBLUE); seg(near[i], near[(i + 1) % 4], YELLOW); seg(far[i], near[i], LIGHTBLUE); }
   box(eye[0] - 1, eye[1] - 1, eye[0] + 1, eye[1] + 1, YELLOW);
@@ -762,15 +933,15 @@ function drawSubtitles(w, yb, su) {
 }
 
 function settingsValues() {
-  return [Math.round(Tset), Math.round(Pset), dtfs, Math.round(scrPm * SW / 640), Mr, dpm, Math.round(fovDeg), Math.round(depthPm), ' OK'].map(String);
+  return [Math.round(Tset), Math.round(Pset), dtfs, Math.round(scrPm * SW / 640), Mr, dpm, Math.round(fovDeg), Math.round(depthPm), bpPm, bpMr, ' OK'].map(String);
 }
 const FIXROW = 3;   // Sirina ekrana: shown, not editable (the view resets it anyway)
-const OKROW = 8, OKB = { x0: 170, x1: 230 };   // the OK button, centred in the dialog
+const OKROW = 10, OKB = { x0: 170, x1: 230 };   // the OK button, centred in the dialog
 const cellY = j => 99 + 20 * j;                 // top of a settings value cell
 let settingsBr = null;
 function drawSettings() {
-  box(100, 50, 305, 305, LIGHTGRAY);
-  rectangle(100, 50, 305, 305, LIGHTBLUE);
+  box(100, 50, 305, 345, LIGHTGRAY);
+  rectangle(100, 50, 305, 345, LIGHTBLUE);
   box(120, 60, 280, 80, YELLOW);
   rectangle(120, 60, 280, 80, LIGHTBLUE);
   outtextxy(200 - (textW(L().setTitle) >> 1), 64, L().setTitle, LIGHTBLUE);
@@ -787,7 +958,7 @@ function drawSettings() {
   line(bx0 + 1, by1, bx1, by1, BLACK); line(bx1, by0 + 1, bx1, by1, BLACK);
   outtextxy((bx0 + bx1) / 2 - (textW('OK') >> 1), by0 + 3, 'OK', YELLOW);
   if (setW === OKROW) rectangle(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2, YELLOW);
-  outtextxy(110, 284, L().count + brmol, RED);
+  outtextxy(110, 324, L().count + brmol, RED);
   if (editing) {                                // the number editor opens over the selected value
     const y = cellY(setW) - 1;
     box(256, y, 302, y + 17, BLACK);
@@ -909,7 +1080,7 @@ function worldSnap() {
     pos[o] = m.x; pos[o + 1] = m.y; pos[o + 2] = m.z; pos[o + 3] = m.gen;
     pos[o + 4] = m.wx; pos[o + 5] = m.wy; pos[o + 6] = m.wz; pos[o + 7] = m.wt;   // contact point of this step
   }
-  return { ids, pos, hits: [] };
+  return { ids, pos, hits: [], bp: BP.on ? [BP.x, BP.y, BP.z, ...BP.q] : null };
 }
 function record(stepHits) {
   const f = worldSnap();
@@ -1056,16 +1227,23 @@ function drawReplay(kx, ky) {
     if (!c) continue;
     const pair = id === r.hit.a || id === r.hit.b;
     const nearZoom = Math.max(0.15, Math.min(1, 1 - (c[3] - zHit) / (RB_DEPTH * R)));
-    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, (1 - k) * z / zmax + k * nearZoom, pair ? 1 : ghost]);
+    list.push([-c[3], c[0], c[1], c[2], flash.get(id) || 0, (1 - k) * z / zmax + k * nearZoom, pair ? 1 : ghost, 0]);
+  }
+  if (F0.bp && F1.bp) {                          // the Brownian particle, a ghost like the other bystanders
+    const b = F0.bp.map((v, i) => v + (F1.bp[i] - v) * a);
+    for (const [x, y, z] of bpWorld(a, b[0], b[1], b[2], F0.bp.slice(3), F1.bp.slice(3))) {
+      const c = cam(x, y, z, BP.b / 2);
+      if (c) list.push([-c[3], c[0], c[1], c[2], 0, (1 - k) * z / zmax + k * Math.max(0.15, Math.min(1, 1 - (c[3] - zHit) / (RB_DEPTH * R))), ghost, 1]);
+    }
   }
   list.sort((u, v) => u[0] - v[0]);
   if (balls.length < list.length * BS) balls = new Float32Array(list.length * BS * 2);
   ballCount = 0;
-  for (const [, x, y, rr, fl, near, op] of list) {
+  for (const [, x, y, rr, fl, near, op, kind] of list) {
     if (x + rr < -20 || x - rr > SW + 20 || y + rr < -20 || y - rr > SH) continue;
     const o = ballCount++ * BS;
     balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
-    balls[o + 3] = Math.max(0, Math.min(1, near)); balls[o + 4] = fl; balls[o + 5] = op;
+    balls[o + 3] = Math.max(0, Math.min(1, near)); balls[o + 4] = fl; balls[o + 5] = op; balls[o + 6] = kind;
   }
   if (k > 0.5 && (performance.now() / 600 | 0) % 2 === 0) {
     ctx.save(); ctx.scale(U, U);
@@ -1088,14 +1266,14 @@ function setReplay(on) {
 // (key light from the upper right, where the old highlight sat, plus fill, rim and specular).
 // The WebGL canvas sits under the 2D screen canvas, which leaves the simulation viewport transparent.
 const glCanvas = document.getElementById('gl');
-const BS = 6;                                     // floats per ball:
-let balls = new Float32Array(104 * BS);           // cx, cy, r (device px), nearness 0..1, flash 0..1, opacity 0..1; far to near
+const BS = 7;                                     // floats per ball:
+let balls = new Float32Array(104 * BS);           // cx, cy, r (device px), nearness 0..1, flash 0..1, opacity 0..1, kind (0 molecule, 1 Brownian particle); far to near
 let ballCount = 0;
 const GL = (() => {
   const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
-  const vs = `attribute vec2 a_corner; attribute vec3 a_ball; attribute vec3 a_fx; uniform vec2 u_res;
-    varying vec2 v_uv; varying float v_r; varying vec3 v_fx;
+  const vs = `attribute vec2 a_corner; attribute vec3 a_ball; attribute vec4 a_fx; uniform vec2 u_res;
+    varying vec2 v_uv; varying float v_r; varying vec4 v_fx;
     void main() {
       float e = a_ball.z * (1.0 + 0.8 * a_fx.y) + 1.5;   // room for the AA edge and the collision halo
       vec2 p = a_ball.xy + a_corner * e;
@@ -1103,7 +1281,7 @@ const GL = (() => {
       gl_Position = vec4(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0, 0.0, 1.0);
     }`;
   const fs = `precision mediump float;
-    varying vec2 v_uv; varying float v_r; varying vec3 v_fx;
+    varying vec2 v_uv; varying float v_r; varying vec4 v_fx;
     uniform vec2 u_heat;                         // x: hot (0..1, red), y: cold (0..1, icy blue)
     void main() {
       float d2 = dot(v_uv, v_uv), d = sqrt(d2);
@@ -1124,6 +1302,8 @@ const GL = (() => {
       vec3 coldR = mix(mix(vec3(0.30, 0.55, 1.0), vec3(0.55, 0.88, 1.0), c1), vec3(0.95, 0.99, 1.0), c2);
       vec3 base = mix(coldB, vec3(0.98, 0.20, 0.08), u_heat.x);
       vec3 rimC = mix(coldR, vec3(1.0, 0.55, 0.22), u_heat.x);
+      base = mix(base, vec3(0.92, 0.66, 0.16), v_fx.w);   // the Brownian particle: pollen gold, whatever the temperature
+      rimC = mix(rimC, vec3(1.0, 0.88, 0.50), v_fx.w);
       vec3 c = base * (0.10 + 0.25 * wrap + 0.75 * diff)
              + rimC * rim * 0.45 * (0.4 + 0.6 * max(-n.x - n.y, 0.0))
              + vec3(0.95, 0.97, 1.0) * spec * 0.85;
@@ -1152,7 +1332,7 @@ const GL = (() => {
   const VB = (2 + BS) * 4;                       // vertex bytes: corner + the ball's floats
   gl.enableVertexAttribArray(aCorner); gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, VB, 0);
   gl.enableVertexAttribArray(aBall); gl.vertexAttribPointer(aBall, 3, gl.FLOAT, false, VB, 8);
-  gl.enableVertexAttribArray(aFx); gl.vertexAttribPointer(aFx, 3, gl.FLOAT, false, VB, 20);
+  gl.enableVertexAttribArray(aFx); gl.vertexAttribPointer(aFx, 4, gl.FLOAT, false, VB, 20);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // far first, painter's order
   return {
     draw(sim, vx, vy, vw, vh) {
@@ -1194,10 +1374,10 @@ function drawBalls2D(kx) {
   const [hot, cold] = heat(), c1 = mixRGB(cold > 0 ? [90 + 140 * cold, 108 + 130 * cold, 255] : [90, 108, 255], [255, 110, 70], hot), c2 = mixRGB([34, 48, 200], [220, 40, 20], hot),
         c3 = mixRGB([26, 58, 160], [150, 30, 20], hot);
   for (let i = 0; i < ballCount; i++) {
-    const o = i * BS, x = balls[o], y = balls[o + 1], r = balls[o + 2], fl = balls[o + 4], op = balls[o + 5];
+    const o = i * BS, x = balls[o], y = balls[o + 1], r = balls[o + 2], fl = balls[o + 4], op = balls[o + 5], bp = balls[o + 6] > 0.5;
     ctx.globalAlpha = (0.25 + 0.75 * balls[o + 3]) * op;
     const g = ctx.createRadialGradient(x + r * .35, y - r * .4, r * .05, x, y, r);
-    g.addColorStop(0, '#e8eeff'); g.addColorStop(.18, c1); g.addColorStop(.75, c2); g.addColorStop(1, c3);
+    g.addColorStop(0, bp ? '#fff4d0' : '#e8eeff'); g.addColorStop(.18, bp ? '#f0b030' : c1); g.addColorStop(.75, bp ? '#b07810' : c2); g.addColorStop(1, bp ? '#704c08' : c3);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, Math.max(r, .6), 0, Math.PI * 2); ctx.fill();
     if (fl > 0) { ctx.globalAlpha = fl * 0.7 * op; ctx.fillStyle = '#cce6ff'; ctx.fill(); }
   }
@@ -1205,6 +1385,27 @@ function drawBalls2D(kx) {
   ctx.restore();
 }
 
+// The particle's path: a thin gold line through where it was at every step of the last minute, fading with age.
+// It shows the random walk that the single kicks add up to.
+function drawTrail(alpha, bS) {
+  const t = BP.trail, n = t.length / 3 - 1;        // up to the step before; the last bit goes to where it is drawn now
+  if (n < 2) return;
+  const XAf = (xmax - NW) / 2, YAf = (ymax - NH) / 2;
+  const pt = (x, y, z) => [(x - z * XAf / zmax) * VW / (xmax - 2 * z * XAf / zmax) + 0.5, (y - z * YAf / zmax) * VH / (ymax - 2 * z * YAf / zmax) + 0.5];
+  ctx.save(); ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.arc(bS[0] + 0.5, bS[1] + 0.5, bS[2] * 0.85, 0, Math.PI * 2); ctx.clip('evenodd');   // behind the molecule
+  const CH = 12;                                   // drawn in chunks, older ones fainter
+  for (let c = 0; c < CH; c++) {
+    const i0 = Math.floor(c * (n - 1) / CH), i1 = Math.floor((c + 1) * (n - 1) / CH);
+    if (i1 <= i0) continue;
+    ctx.strokeStyle = 'rgba(255, 200, 80, ' + (0.1 + 0.6 * (c + 1) / CH).toFixed(2) + ')';
+    ctx.beginPath();
+    for (let i = i0; i <= i1; i++) { const q = pt(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]); if (i === i0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); }
+    if (c === CH - 1) { const q = pt(BP.px + (BP.x - BP.px) * alpha, BP.py + (BP.y - BP.py) * alpha, BP.pz + (BP.z - BP.pz) * alpha); ctx.lineTo(q[0], q[1]); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawSim(alpha) {
   ctx.save();
   ctx.translate(1, 1);                          // setviewport(1,1,638,328,1)
@@ -1219,12 +1420,30 @@ function drawSim(alpha) {
     return;
   }
   ballCount = 0;
-  if (balls.length < brmol * BS) balls = new Float32Array(brmol * BS * 2);
+  if (balls.length < (brmol + 1) * BS) balls = new Float32Array((brmol + 1) * BS * 2);
   const XAf = (xmax - NW) / 2, YAf = (ymax - NH) / 2;
   const sx = VW, sy = VH;                     // the whole box (1991 scaled y by 640 and lost the bottom half)
+  // The big molecule's atoms go into the far-to-near order of the molecules, so they hide and are hidden right.
+  // Molecules in front of it that cover it on screen are drawn as ghosts (like the replay's bystanders), so a
+  // dense gas, which is what keeps it busy, doesn't hide it.
+  const on = BP.on && brm, bpZ = on ? BP.pz + (BP.z - BP.pz) * alpha : Infinity, bW = xmax - 2 * bpZ * XAf / zmax;
+  const bS = on ? [(BP.px + (BP.x - BP.px) * alpha - bpZ * XAf / zmax) * sx / bW,
+    (BP.py + (BP.y - BP.py) * alpha - bpZ * YAf / zmax) * sy / (ymax - 2 * bpZ * YAf / zmax), (BP.D / 2) * sx / bW] : null;
+  const atoms = on ? bpWorld(alpha, BP.px + (BP.x - BP.px) * alpha, BP.py + (BP.y - BP.py) * alpha, bpZ, BP.pq, BP.q).sort((u, v) => u[2] - v[2]) : [];
+  if (balls.length < (brmol + atoms.length) * BS) balls = new Float32Array((brmol + atoms.length) * BS * 2);
+  let ai = 0;
+  const atomBall = () => {
+    const [ax, ay, az] = atoms[ai++], W = xmax - 2 * az * XAf / zmax, o = ballCount++ * BS;
+    balls[o] = ((ax - az * XAf / zmax) * sx / W + 1.5) * kx;
+    balls[o + 1] = ((ay - az * YAf / zmax) * sy / (ymax - 2 * az * YAf / zmax) + 1.5) * ky;
+    balls[o + 2] = (BP.b / 2) * sx / W * kx;
+    balls[o + 3] = Math.max(0, Math.min(1, az / zmax)); balls[o + 4] = 0; balls[o + 5] = 1; balls[o + 6] = 1;
+  };
+  if (BP.on && brm) drawTrail(alpha, bS);
   for (let i = 0; i < brmol && i < brm; i++) {
     const m = M[i];
     const [mx, my, mz] = lerpPos(m, alpha);
+    while (ai < atoms.length && mz > atoms[ai][2]) atomBall();
     const x = (mx - mz * XAf / zmax) * sx / (xmax - 2 * mz * XAf / zmax);
     const y = (my - mz * YAf / zmax) * sy / (ymax - 2 * mz * YAf / zmax);
     // true perspective: radius R/2 at this depth, in the same scale as x (1991 used z/50, which drew the
@@ -1236,9 +1455,11 @@ function drawSim(alpha) {
     balls[o + 1] = (y + 1.5) * ky;
     balls[o + 2] = z * kx;                       // round on screen: the old ry = rx*15/20 undid VGA's tall pixels
     balls[o + 3] = Math.max(0, Math.min(1, mz / zmax));
-    balls[o + 4] = m.fl; balls[o + 5] = 1;
+    balls[o + 4] = m.fl; balls[o + 6] = 0;
+    balls[o + 5] = bS && mz > bpZ && (x - bS[0]) ** 2 + (y - bS[1]) ** 2 < (z + bS[2]) ** 2 ? BP_GHOST : 1;
     ballCount++;
   }
+  while (ai < atoms.length) atomBall();
   if (!GL) drawBalls2D(kx);
   if (pr === 1) drawDijagram();
   if (paused && state === 'sim' && (performance.now() / 500 | 0) % 2 === 0) {   // blinking PAUZA in the middle (dialogs cover it)
@@ -1356,7 +1577,7 @@ function render(alpha) {
 
 // ================================================================= control flow (main(), menu1(), podesavanje())
 function restart() {        // re-running 3DSIMUL.EXE: globals back to their initializers
-  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; fovDeg = 98; depthPm = 7250; Mr = 2; pr = 1;
+  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; fovDeg = 98; depthPm = 7250; Mr = 2; pr = 1; bpPm = 0; bpMr = 100;
   derive();
   applyBox(); resetStats();
   boot();
@@ -1370,7 +1591,7 @@ function boot() {
 // O programu / 3Dsimul / Podesavanje opened from the running simulation: it pauses and stays behind the dialog.
 // Closing the dialog returns to the paused simulation; changed settings start a new one (still paused).
 let overSim = false, settingsBefore = null;
-const settingsNow = () => [Tset, Pset, dtfs, scrPm, Mr, dpm, fovDeg, depthPm].join();
+const settingsNow = () => [Tset, Pset, dtfs, scrPm, Mr, dpm, fovDeg, depthPm, bpPm, bpMr].join();
 function openFromSim(k) {
   setPaused(true); overSim = true; n0 = k;
   if (k === 1) state = 'desk';
@@ -1460,10 +1681,10 @@ function step() {
 
 // T (K), P (kPa), step (fs), screen width (pm, the one shown: full screen is wider), Mr, diameter (pm);
 // the resulting N must be 2..99999 and a molecule at most ~40% of the screen height
-const RANGES = [[1, 99999], [1, 99999], [1, 99999], [100, 99999], [1, 10000], [10, 5000], [10, 150], [100, 99999]];
+const RANGES = [[1, 99999], [1, 99999], [1, 99999], [100, 99999], [1, 10000], [10, 5000], [10, 150], [100, 99999], [0, 99999], [1, 999999]];
 const SETTERS = [v => { Tset = v; }, v => { Pset = v; }, v => { dtfs = v; },
                  v => { scrPm = v * 640 / SW; }, v => { Mr = v; }, v => { dpm = v; },
-                 v => { fovDeg = v; }, v => { depthPm = v; }];
+                 v => { fovDeg = v; }, v => { depthPm = v; }, v => { bpPm = v; }, v => { bpMr = v; }];
 function openEditor() {
   const cur = settingsBr[setW];                  // starts with the current value, to delete and edit
   editing = { text: cur };
@@ -1491,7 +1712,10 @@ function closeEditor(commit) {
   const old = settingsValues()[setW];
   SETTERS[setW](a);
   const n = nFor(), r = dpm * 1e-12 / unitM();
-  if (n < 1.5 || n > 99999 || r > 140) { SETTERS[setW](Number(old)); losUnos = true; return; }   // too few / too many molecules
+  // the big molecule: at least 3 molecule diameters, and it must fit half way back: 80% of the depth and of the
+  // height of the box there
+  const bd = bpPm * 1e-12 / unitM(), bmax = 0.8 * Math.min(depthPm * 1e-12 / unitM(), (ymax + NH) / 2);
+  if (n < 1.5 || n > 99999 || r > 140 || (bpPm && (bpPm < 3 * dpm || bd > bmax))) { SETTERS[setW](Number(old)); losUnos = true; return; }   // too few / too many molecules
   settingsBr[setW] = String(a);
   derive();
 }
@@ -1541,6 +1765,14 @@ window.brownBack = function () {
 };
 
 // ---------------------------------------------------------------- input
+// Cyrillic keyboards: a Serbian Cyrillic letter counts as its Latin letter (Д = D, д = d, Л = L, ф = f, ...), so the
+// keys work without switching the keyboard to Latin. The Serbian layout puts these letters on the same keys.
+const CYR = 'абвгдђежзијклљмнњопрстћуфхцчџш', LAT = ['a','b','v','g','d','dj','e','zh','z','i','j','k','l','lj','m','n','nj','o','p','r','s','t','c','u','f','h','c','ch','dz','sh'];
+function keyOf(e) {
+  const k = e.key, i = k.length === 1 ? CYR.indexOf(k.toLowerCase()) : -1;
+  if (i < 0 || LAT[i].length > 1) return k;
+  return k === k.toLowerCase() ? LAT[i] : LAT[i].toUpperCase();
+}
 const KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Enter: 1, Escape: 1, d: 1, D: 1, l: 1, L: 1, ' ': 1 };
 // F: full screen on/off (browser; the Android app is already full screen)
 function toggleFullscreen() {
@@ -1550,7 +1782,7 @@ function toggleFullscreen() {
   else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
 }
 window.addEventListener('keydown', e => {
-  if (e.target !== edit && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'f' || e.key === 'F') && state !== 'dos') {
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && !e.altKey && (keyOf(e) === 'f' || keyOf(e) === 'F') && state !== 'dos') {
     e.stopImmediatePropagation(); e.preventDefault(); toggleFullscreen();
   }
 }, { capture: true });
@@ -1562,15 +1794,16 @@ document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
 });
 window.addEventListener('keydown', e => {           // Z (zvuk): sound on/off, anywhere but the number editor
-  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'z' || e.key === 'Z') && state !== 'dos') { e.stopImmediatePropagation(); setSound(!soundOn); if (soundOn) testClick(); }
-  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 't' || e.key === 'T') && state !== 'dos') { e.stopImmediatePropagation(); setFace(faceI + 1); }
-  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'u' || e.key === 'U') && state === 'sim') { e.stopImmediatePropagation(); setReplay(!replayOn); }
-  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R') && state === 'sim') { e.stopImmediatePropagation(); resetSim(); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (keyOf(e) === 'z' || keyOf(e) === 'Z') && state !== 'dos') { e.stopImmediatePropagation(); setSound(!soundOn); if (soundOn) testClick(); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (keyOf(e) === 't' || keyOf(e) === 'T') && state !== 'dos') { e.stopImmediatePropagation(); setFace(faceI + 1); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (keyOf(e) === 'u' || keyOf(e) === 'U') && state === 'sim') { e.stopImmediatePropagation(); setReplay(!replayOn); }
+  if (e.target !== edit && !e.ctrlKey && !e.metaKey && (keyOf(e) === 'r' || keyOf(e) === 'R') && state === 'sim') { e.stopImmediatePropagation(); resetSim(); }
 }, { capture: true });
 window.addEventListener('keydown', e => {
   if (e.target === edit) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (state === 'dos' || KEYS[e.key]) { e.preventDefault(); press(e.key); }
+  const k = keyOf(e);
+  if (state === 'dos' || KEYS[k]) { e.preventDefault(); press(k); }
 });
 edit.addEventListener('input', () => {
   if (!editing) return;
@@ -1693,7 +1926,7 @@ setReplay(replayOn);
 gaugeBtn.addEventListener('click', e => { e.stopPropagation(); if (state === 'sim') pr = -pr; });
 pauseBtn.addEventListener('click', e => { e.stopPropagation(); if (state === 'sim') setPaused(!paused); });
 const fullBtn = document.getElementById('full');
-if (window.AndroidApp || !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) fullBtn.remove();
+if (NATIVE || !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) fullBtn.remove();
 else {
   fullBtn.addEventListener('mousedown', e => e.preventDefault());
   fullBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
@@ -1717,7 +1950,7 @@ function toast(s) {
 // ---------------------------------------------------------------- layout
 // Window: the 640 x 350 screen at 4:3, as large as fits. Full screen (and the Android app): the whole display,
 // with the logical screen grown to its shape (rotation included), and the box resized with it.
-const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || window.AndroidApp);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement || NATIVE);
 function applyBox() {                            // xmax/ymax for the current screen, N follows, gas kept
   derive();                                      // geom(): the box for the current screen
   if (!brm) return;
