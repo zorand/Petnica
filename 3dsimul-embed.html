@@ -400,7 +400,7 @@ function geom() {
   const k = 1 + zin / e;                         // far wall / near wall
   xmax = NW * k; ymax = NH * k;
 }
-let brzmol = 30, pr = 1;
+let brzmol = 30, pr = EMBED ? -1 : 1;   // pr: D panel shown (1) / hidden (-1); hidden at start in the embed (Zoran)
 let Vsr = 0, T = 0, P = 0, simTime = 0, vir = 0, statsN = 0;   // measured: m/s, K, Pa, s
 const unitM = () => scrPm * 1e-12 / 640;                          // metres per world unit
 const massKg = () => Mr * 1e-3 / NA;
@@ -1668,7 +1668,7 @@ function render(alpha) {
 
 // ================================================================= control flow (main(), menu1(), podesavanje())
 function restart() {        // re-running 3DSIMUL.EXE: globals back to their initializers
-  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; fovDeg = 98; depthPm = 7250; Mr = 2; pr = 1; bpN = 1; bpPm = 3000; bpMr = 100;
+  Tset = 300; Pset = 500; dtfs = 64; dpm = 290; scrPm = 1856; brm = 0; fovDeg = 98; depthPm = 7250; Mr = 2; pr = EMBED ? -1 : 1; bpN = 1; bpPm = 3000; bpMr = 100;
   derive();
   applyBox(); resetStats();
   boot();
