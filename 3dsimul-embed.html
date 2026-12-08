@@ -282,7 +282,7 @@ const TXT = {
     front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ',
     sure: 'Da li ste sigurni?', yes: 'Da', no: 'Ne',
     newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
-    perfMol: 'molekula', perfStep: 'ms/korak', trT: 'Providnost', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Molekulska masa gasa', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice'], trP: 'Providnost cestice', trM: 'Providnost molekula',
+    perfMol: 'molekula', perfStep: 'ms/korak', trT: 'Providnost', air: 'vazduh', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Gas', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice'], trP: 'Providnost cestice', trM: 'Providnost molekula',
     keys: ['Razmak: start/pauza   D: panel gasa   R: ponovo', 'U: usporeno   Z: zvuk   F: ceo ekran', 'L: jezik   Strelice, Enter: meni   Esc: nazad'],
     play: 'Nastavi (razmak)', pauseT: 'Pauza (razmak)', soundOn: 'Zvuk sudara: ukljucen (Z)', soundOff: 'Zvuk sudara: iskljucen (Z)',
     replayOn: 'Usporeni snimak sudara: ukljucen (U)', replayOff: 'Usporeni snimak sudara: iskljucen (U)',
@@ -313,7 +313,7 @@ const TXT = {
     front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ',
     sure: 'Да ли сте сигурни?', yes: 'Да', no: 'Не',
     newSet: 'Нова подешавања: симулација почиње из почетка', dos: 'Додир или било који тастер: поново покрени 3DSIMUL',
-    perfMol: 'молекула', perfStep: 'ms/корак', trT: 'Провидност', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Молекулска маса гаса', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице'], trP: 'Провидност честице', trM: 'Провидност молекула',
+    perfMol: 'молекула', perfStep: 'ms/корак', trT: 'Провидност', air: 'ваздух', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Гас', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице'], trP: 'Провидност честице', trM: 'Провидност молекула',
     keys: ['Размак: старт/пауза   D: панел гаса   R: поново', 'U: успорено   Z: звук   F: цео екран', 'L: језик   Стрелице, Enter: мени   Esc: назад'],
     play: 'Настави (размак)', pauseT: 'Пауза (размак)', soundOn: 'Звук судара: укључен (Z)', soundOff: 'Звук судара: искључен (Z)',
     replayOn: 'Успорени снимак судара: укључен (U)', replayOff: 'Успорени снимак судара: искључен (U)',
@@ -344,7 +344,7 @@ const TXT = {
     front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ',
     sure: 'Are you sure?', yes: 'Yes', no: 'No',
     newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
-    perfMol: 'molecules', perfStep: 'ms/step', trT: 'Transparency', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas molecular mass', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency'], trP: 'Particle transparency', trM: 'Molecule transparency',
+    perfMol: 'molecules', perfStep: 'ms/step', trT: 'Transparency', air: 'air', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency'], trP: 'Particle transparency', trM: 'Molecule transparency',
     keys: ['Space: start/pause   D: gas panel   R: restart', 'U: slow motion   Z: sound   F: full screen', 'L: language   Arrows, Enter: menu   Esc: back'],
     play: 'Continue (Space)', pauseT: 'Pause (Space)', soundOn: 'Collision sound: on (Z)', soundOff: 'Collision sound: off (Z)',
     replayOn: 'Slow-motion collision replay: on (U)', replayOff: 'Slow-motion collision replay: off (U)',
@@ -2097,6 +2097,12 @@ const dpEl = document.getElementById('dpanel'), dpRo = document.getElementById('
 const scrDef = () => 1856 * SW / 640;                                   // the default window width, pm
 const bpMaxPm = n => { geom(); return 0.8 * Math.min(depthPm, Math.max(xmax + NW, ymax + NH) / 2 / Math.max(1, n) * unitM() * 1e12); };
 const lg = (a, b) => ({ to: v => (Math.log(v) - Math.log(a)) / (Math.log(b) - Math.log(a)), from: t => a * Math.pow(b / a, t) });
+// real gases (Zoran): molecular mass and kinetic diameter (pm) together; air = N2/O2 mix
+const GASES = [['H\u2082', 2, 290], ['He', 4, 260], ['CH\u2084', 16, 380], ['H\u2082O', 18, 265], ['Ne', 20, 275],
+  ['N\u2082', 28, 364], [null, 29, 365], ['O\u2082', 32, 346], ['Ar', 40, 340], ['CO\u2082', 44, 330], ['Kr', 84, 360],
+  ['Xe', 131, 396], ['SF\u2086', 146, 550]];
+const gasI = () => { let b = 0; GASES.forEach((g, i) => { if (Math.abs(g[1] - Mr) + Math.abs(g[2] - dpm) / 100 < Math.abs(GASES[b][1] - Mr) + Math.abs(GASES[b][2] - dpm) / 100) b = i; }); return b; };
+const gasName = g => (g[0] || L().air) + ' ' + g[1];
 const DP = [
   { get: () => Tset, set: v => setTemp(v), rng: () => lg(10, 5000), f: v => v.toFixed(0) },
   { get: () => Pset, set: v => setPressure(v), rng: () => lg(10, 20000), f: v => v < 1000 ? v.toFixed(0) : v.toFixed(-2) },
@@ -2105,7 +2111,9 @@ const DP = [
       const old = [scrPm, depthPm]; scrPm = v * 640 / SW; depthPm = 7250 * v / scrDef(); derive();
       if (nFor() > 99999) { [scrPm, depthPm] = old; derive(); }
     } },
-  { get: () => Mr, set: v => { Mr = Math.round(v); derive(); }, rng: () => lg(1, 300), f: v => v.toFixed(0) },
+  { get: gasI, rng: () => ({ to: v => v / (GASES.length - 1), from: t => Math.round(t * (GASES.length - 1)) }), f: i => gasName(GASES[i]),
+    step: 1 / (GASES.length - 1), reset: true,
+    set: i => { Mr = GASES[i][1]; dpm = GASES[i][2]; if (bpPm < 3 * dpm) bpPm = 3 * dpm; derive(); } },
   { get: () => bpN, rng: () => ({ to: v => v / 2, from: t => Math.round(t * 2) }), f: v => String(v), step: 0.5, reset: true,
     set: v => { bpN = v; const mx = bpMaxPm(bpN); if (bpPm > mx) bpPm = Math.max(3 * dpm, Math.floor(mx / 100) * 100); derive(); } },
   { get: () => bpPm, rng: () => lg(3 * dpm, Math.max(3 * dpm + 1, bpMaxPm(bpN))), f: v => v.toFixed(0), reset: true, part: true,
