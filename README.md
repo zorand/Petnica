@@ -22,7 +22,7 @@ its random walk.
   `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html" width="800" height="450" allowfullscreen></iframe>`
 - **Android:** [3Dsimul: Brownian Motion on Google Play](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (in review as of December 2026).
-- **The 1991 original:** the Turbo C source [`3dsimul.c`](3dsimul.c) and the [original readme](3dsimul.readme.txt).
+- **The 1991 original:** the Turbo C source [`3dsimul.c`](3dsimul.c). Original converted to java script (still runs much faster): **Run it in a browser:** [3dsimul petnica 1991](https://zorand.github.io/Petnica/petnica1991.html).
 
 ## 1991: a week at Petnica
 
