@@ -1559,8 +1559,19 @@ function drawSim(alpha) {
   while (ai < atoms.length) atomBall();
   if (!GL) drawBalls2D(kx);
   if (brm) for (const B of BPS) drawTrail(B, alpha, bS);
-  if (paused && state === 'sim' && (performance.now() / 500 | 0) % 2 === 0) {   // blinking PAUZA in the middle (dialogs cover it)
-    ctx.save(); ctx.translate(VW / 2, VH / 2); ctx.scale(U, U);
+  if (paused && state === 'sim' && (performance.now() / 500 | 0) % 2 === 0) {   // blinking PAUZA bottom centre, so the
+    // particle in the middle stays in view (Zoran 2026-12-08); above the D panel where the panel spans the centre (portrait)
+    // 10% above the bottom of the view (so above the menu bar, Zoran). Where the D panel would cover it: beside the
+    // panel if there is room to its right (landscape), else just above it (portrait)
+    let px = VW / 2, py = VH * 0.9;
+    if (!dpEl.hidden) {
+      const c = canvas.getBoundingClientRect(), d = dpEl.getBoundingClientRect(), k = SH / c.height;
+      const l = (d.left - c.left) * k, r = (d.right - c.left) * k, t = (d.top - c.top) * k, hw = 36 * U;
+      if (l < px + hw && r > px - hw && t < py + 10 * U) {
+        if (VW - r >= 2 * hw + 8 * U) px = Math.max(px, (r + VW) / 2); else py = t - 14 * U;
+      }
+    }
+    ctx.save(); ctx.translate(px, py); ctx.scale(U, U);
     const x0 = -32;
     box(x0, -8, x0 + 64, 8, LIGHTGRAY); rectangle(x0, -8, x0 + 64, 8, LIGHTBLUE); outtextxy(x0 + 32 - (textW(L().pause) >> 1), -5, L().pause, RED);
     ctx.restore();
