@@ -486,10 +486,11 @@ const BP_TRAIL = 1200;                                             // steps of i
 // front of a particle that cover it on screen (so a dense gas doesn't hide it). Zoran: both 0 by default.
 let trBP = +(localStorage.getItem('krc.3dsimul.trBP') || 0);   // particle transparency, % (D panel)
 // molecule transparency, % (D panel, Zoran 2026-12-08): every molecule, but a colliding one flashes at full strength
-let trMol = +(localStorage.getItem('krc.3dsimul.trMolAll') || 0);
-// collision highlight, % (D panel, Zoran 2026-12-08): 100 = the full flash and halo, 0 = none (the click still plays)
+const trStored = localStorage.getItem('krc.3dsimul.trMolAll');
+let trMol = trStored === null ? 50 : +trStored;                 // 50% by default, up to 99 (Zoran 2026-12-09)
+// collision highlight, % (D panel, Zoran 2026-12-08): 100 = the full flash and halo, 0 = none, 20 by default (the click still plays)
 const hiStored = localStorage.getItem('krc.3dsimul.hilite');
-let hilite = hiStored === null ? 100 : +hiStored;
+let hilite = hiStored === null ? 20 : +hiStored;               // 20% by default (Zoran 2026-12-09)
 derive();
 const M = [];
 function ensureM(n) {                           // no fixed array of 100 any more: grows with the molecule count
@@ -1663,7 +1664,7 @@ function applyUrl() {
   if ((v = num('diameter')) !== null) bpPm = Math.round(cl(v, 3 * dpm, Math.max(3 * dpm, bpMaxPm(bpN))));
   if ((v = num('mass')) !== null) bpMr = Math.round(cl(v, 1, 100000));
   if ((v = num('transparency')) !== null) trBP = Math.round(cl(v, 0, 95));
-  if ((v = num('moltransparency')) !== null) trMol = Math.round(cl(v, 0, 95));
+  if ((v = num('moltransparency')) !== null) trMol = Math.round(cl(v, 0, 99));
   if ((v = num('highlight')) !== null) hilite = Math.round(cl(v, 0, 100));
   const pn = QS.get('panel');
   if (pn) pr = /^(closed|off|0|no)$/i.test(pn) ? -1 : 1;
@@ -2060,7 +2061,7 @@ const DP = [
     step: 1 / (GASES.length - 1), reset: true,
     set: i => { setGas(i); derive(); } },
   { get: () => trMol, set: v => { trMol = Math.round(v); localStorage.setItem('krc.3dsimul.trMolAll', trMol); },
-    rng: () => ({ to: v => v / 95, from: t => t * 95 }), f: v => v.toFixed(0) + '%' },
+    rng: () => ({ to: v => v / 99, from: t => t * 99 }), f: v => v.toFixed(0) + '%' },
   { get: () => hilite, set: v => { hilite = Math.round(v); localStorage.setItem('krc.3dsimul.hilite', hilite); },
     rng: () => ({ to: v => v / 100, from: t => t * 100 }), f: v => v.toFixed(0) + '%' },
   { get: () => bpN, rng: () => ({ to: v => v / 2, from: t => Math.round(t * 2) }), f: v => String(v), step: 0.5, reset: true,
