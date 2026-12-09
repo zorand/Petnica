@@ -48,7 +48,8 @@
   #toast.on { opacity: 1; }
   body.full #toast { font-size: 16px; }
   /* the sound toggle, over the simulation in its top right corner */
-  #hud { position: absolute; top: 2.5%; right: 1.6%; display: flex; gap: 8px; }
+  #hud { position: absolute; top: 2.5%; right: 1.6%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #hudRow { display: flex; gap: 8px; }   /* the buttons; the molecules / ms / fps readout goes under them (fits phones) */
   #hud[hidden], .h[hidden] { display: none; }
   #pause { font-size: 12px; letter-spacing: -2px; }
   .h { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(132, 132, 252, .45); padding: 0;
@@ -62,7 +63,7 @@
   #replay .sand { opacity: 0; }                   /* empty hourglass when off, bright sand when on */
   #replay.on .sand { opacity: 1; }
   #sound { font-size: 19px; }
-  #perf { align-self: center; padding: 3px 8px; border-radius: 6px; background: rgba(10, 10, 30, .55);
+  #perf { padding: 3px 8px; border-radius: 6px; background: rgba(10, 10, 30, .55);
           color: #a8a8fc; flex: none; font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; }
   #perf:empty { display: none; }
   /* the D panel (Zoran 2026-12-08, first in the embed): the measured gas on top, then one slider per setting, x closes it */
@@ -90,7 +91,7 @@
     <input id="edit" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" maxlength="5" aria-label="broj">
     <div id="toast"></div>
     <div id="hud">
-      <span id="perf"></span>
+      <div id="hudRow">
       <button tabindex="-1" class="h" id="reset" aria-label="simulacija iz pocetka" title="Simulacija iz pocetka (R)" hidden>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M19.5 12 a7.5 7.5 0 1 1 -2.2 -5.3"/>
@@ -109,6 +110,8 @@
       <button tabindex="-1" class="h" id="spaceBtn" aria-label="3Dsimul" title="3Dsimul" hidden><span style="font-size:13px;letter-spacing:-.5px">3D</span></button>
       <button tabindex="-1" class="h" id="full" aria-label="ceo ekran" title="Ceo ekran (F)">&#x26F6;</button>
       <button tabindex="-1" class="h" id="sound" aria-label="zvuk" title="Zvuk (Z)">&#128266;</button>
+      </div>
+      <span id="perf"></span>
     </div>
     <div id="dpanel" hidden>
       <div class="hd"><span class="ro" id="dpRo"></span><button class="x" id="dpX" tabindex="-1" aria-label="x">&#x2715;</button></div>
