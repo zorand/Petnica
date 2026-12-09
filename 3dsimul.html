@@ -1077,7 +1077,7 @@ function collide(a, b, strength) {
   a.fl = 1; b.fl = 1;
   hits.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, s: strength, a: a.id, b: b.id });
 }
-let soundOn = localStorage.getItem('krc.3dsimul.sound') !== 'off';
+let soundOn = localStorage.getItem('krc.3dsimul.sound') === 'on';   // off by default (Zoran 2026-12-09); Z or the speaker button turns it on
 let actx = null, master = null;
 function audio() {
   if (!actx) {
