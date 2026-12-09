@@ -260,7 +260,7 @@ const TXT = {
     front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ',
     sure: 'Da li ste sigurni?', yes: 'Da', no: 'Ne',
     newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
-    perfMol: 'molekula', perfStep: 'ms/korak', air: 'vazduh', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Gas', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice'],
+    perfMol: 'molekula', perfStep: 'ms/korak', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Gas', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice', 'Providnost molekula'],
     keys: ['Razmak: start/pauza   D: panel gasa   R: ponovo', 'U: usporeno   Z: zvuk   F: ceo ekran', 'L: jezik   Strelice, Enter: meni   Esc: nazad'],
     play: 'Nastavi (razmak)', pauseT: 'Pauza (razmak)', soundOn: 'Zvuk sudara: ukljucen (Z)', soundOff: 'Zvuk sudara: iskljucen (Z)',
     replayOn: 'Usporeni snimak sudara: ukljucen (U)', replayOff: 'Usporeni snimak sudara: iskljucen (U)',
@@ -275,7 +275,7 @@ const TXT = {
       'Prostor je deo veceg gasa: kroz bocne zidove molekuli izlaze i ulaze, a novi dobijaju brzine po Maksvelovoj raspodeli za zadatu temperaturu.',
       'Broj molekula sledi iz jednacine idealnog gasa, N = PV/kT. Jedan korak traje nekoliko desetina femtosekundi, pa je sve oko 10^12 puta usporeno.',
       'Panel D (merac dole levo, ili taster D) meri brzinu, temperaturu i pritisak iz samog kretanja molekula. Pritisak sadrzi i doprinos sudara izmedju molekula.',
-      'Klizaci u panelu D menjaju temperaturu i pritisak dok simulacija tece. Sto je temperatura veca, boja se menja prema crvenoj, a sto je manja, molekuli su plavlji.',
+      'Klizaci u panelu D menjaju temperaturu i pritisak dok simulacija tece. Sto je temperatura veca, boja se menja prema crvenoj, a sto je manja, molekuli su plavlji. Providnost molekula zatamnjuje gas, a molekuli koji se sudaraju i dalje jarko zasvetle.',
       'Gas se bira u panelu D, od vodonika (H2, masa 2) i helijuma do ksenona i SF6 (146). Svaki gas ima svoju pravu molekulsku masu i kineticki precnik. Klizac Sirina prozora uvecava ceo prostor do 5 puta: molekuli izgledaju manji, a vidi se mnogo vise njih.',
       'Kad se promeni gas, sirina prozora ili cestice, simulacija pocinje iz pocetka cim pustite klizac. Ista podesavanja (osim providnosti), kao i korak vremena i ugao i dubina pogleda, nalaze se i u Podesavanju.',
       'Braunova cestica (0, 1 ili 2, u panelu D ili u Podesavanju) je veliki molekul, lanac zlatnih atoma u sredini prostora. Svaki udar ga malo pogura i zavrti, a zlatna linija pokazuje njegovu nasumicnu putanju. Precnik i masa cestice se biraju, a uz Providnost cestice vidi se i putanja iza nje. Najbolje se vidi u guscem gasu, na primer na 2000 kPa.',
@@ -292,7 +292,7 @@ const TXT = {
     front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ',
     sure: 'Да ли сте сигурни?', yes: 'Да', no: 'Не',
     newSet: 'Нова подешавања: симулација почиње из почетка', dos: 'Додир или било који тастер: поново покрени 3DSIMUL',
-    perfMol: 'молекула', perfStep: 'ms/корак', air: 'ваздух', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Гас', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице'],
+    perfMol: 'молекула', perfStep: 'ms/корак', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Гас', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице', 'Провидност молекула'],
     keys: ['Размак: старт/пауза   D: панел гаса   R: поново', 'U: успорено   Z: звук   F: цео екран', 'L: језик   Стрелице, Enter: мени   Esc: назад'],
     play: 'Настави (размак)', pauseT: 'Пауза (размак)', soundOn: 'Звук судара: укључен (Z)', soundOff: 'Звук судара: искључен (Z)',
     replayOn: 'Успорени снимак судара: укључен (U)', replayOff: 'Успорени снимак судара: искључен (U)',
@@ -307,7 +307,7 @@ const TXT = {
       'Простор је део већег гаса: кроз бочне зидове молекули излазе и улазе, а нови добијају брзине по Максвеловој расподели за задату температуру.',
       'Број молекула следи из једначине идеалног гаса, N = PV/kT. Један корак траје неколико десетина фемтосекунди, па је све око 10^12 пута успорено.',
       'Панел D (мерач доле лево, или тастер D) мери брзину, температуру и притисак из самог кретања молекула. Притисак садржи и допринос судара између молекула.',
-      'Клизачи у панелу D мењају температуру и притисак док симулација тече. Што је температура већа, боја се мења према црвеној, а што је мања, молекули су плављи.',
+      'Клизачи у панелу D мењају температуру и притисак док симулација тече. Што је температура већа, боја се мења према црвеној, а што је мања, молекули су плављи. Провидност молекула затамњује гас, а молекули који се сударају и даље јарко засветле.',
       'Гас се бира у панелу D, од водоника (H2, маса 2) и хелијума до ксенона и SF6 (146). Сваки гас има своју праву молекулску масу и кинетички пречник. Клизач Ширина прозора увећава цео простор до 5 пута: молекули изгледају мањи, а види се много више њих.',
       'Кад се промени гас, ширина прозора или честице, симулација почиње из почетка чим пустите клизач. Иста подешавања (осим провидности), као и корак времена и угао и дубина погледа, налазе се и у Подешавању.',
       'Браунова честица (0, 1 или 2, у панелу D или у Подешавању) је велики молекул, ланац златних атома у средини простора. Сваки удар га мало погура и заврти, а златна линија показује његову насумичну путању. Пречник и маса честице се бирају, а уз Провидност честице види се и путања иза ње. Најбоље се види у гушћем гасу, на пример на 2000 kPa.',
@@ -324,7 +324,7 @@ const TXT = {
     front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ',
     sure: 'Are you sure?', yes: 'Yes', no: 'No',
     newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
-    perfMol: 'molecules', perfStep: 'ms/step', air: 'air', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency'],
+    perfMol: 'molecules', perfStep: 'ms/step', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency', 'Molecule transparency'],
     keys: ['Space: start/pause   D: gas panel   R: restart', 'U: slow motion   Z: sound   F: full screen', 'L: language   Arrows, Enter: menu   Esc: back'],
     play: 'Continue (Space)', pauseT: 'Pause (Space)', soundOn: 'Collision sound: on (Z)', soundOff: 'Collision sound: off (Z)',
     replayOn: 'Slow-motion collision replay: on (U)', replayOff: 'Slow-motion collision replay: off (U)',
@@ -339,7 +339,7 @@ const TXT = {
       'The space is part of a larger gas: molecules leave and enter through the side walls, and new ones get speeds from the Maxwell distribution for the set temperature.',
       'The number of molecules follows from the ideal gas law, N = PV/kT. One step lasts a few tens of femtoseconds, so everything is slowed down about 10^12 times.',
       'The D panel (the gauge bottom left, or the D key) measures speed, temperature and pressure from the motion of the molecules. The pressure includes the contribution of collisions between molecules.',
-      'The sliders in the D panel change temperature and pressure while the simulation runs. The hotter the gas, the more the colour turns to red; the colder it is, the bluer the molecules.',
+      'The sliders in the D panel change temperature and pressure while the simulation runs. The hotter the gas, the more the colour turns to red; the colder it is, the bluer the molecules. Molecule transparency dims the gas, while colliding molecules still flash brightly.',
       'The gas is picked in the D panel, from hydrogen (H2, mass 2) and helium up to xenon and SF6 (146). Each gas has its real molecular mass and kinetic diameter. The Window width slider makes the whole space up to 5 times larger: the molecules look smaller, and many more of them are in view.',
       'Changing the gas, the window width or the particles starts the simulation over when you let go of the slider. The same options (except transparency), plus the time step and the view angle and depth, are also in Settings.',
       'The Brownian particle (0, 1 or 2, in the D panel or in Settings) is a big molecule, a chain of gold atoms in the middle of the space. Every hit nudges and turns it, and the gold line traces its random path. Its diameter and mass can be set, and with Particle transparency the path behind it shows through. It shows best in a denser gas, for example at 2000 kPa.',
@@ -355,7 +355,12 @@ function defaultLang() {
   if (!/^sr\b/i.test(loc)) return 'en';
   return /-Latn\b/i.test(loc) ? 'sr' : 'sr-Cyrl';
 }
-let lang = localStorage.getItem('krc.3dsimul.lang') || defaultLang();
+// Settings from the page's URL (Zoran 2026-12-08, for the embed in an iframe; works in the browser build too):
+// ?T=298&P=104&width=3&gas=N2&particles=1&diameter=3000&mass=100&transparency=0&moltransparency=60&panel=closed&lang=en
+// T in K, P in kPa, width = times the default window (1-5), gas by formula; values outside the sliders' ranges are
+// clamped, unknown keys ignored. They are the start-up defaults: nothing is saved.
+const QS = new URLSearchParams(location.search);
+let lang = (TXT[QS.get('lang')] && QS.get('lang')) || localStorage.getItem('krc.3dsimul.lang') || defaultLang();
 if (!TXT[lang]) lang = 'en';
 // Retro (BGI LITT.CHR) has no Cyrillic: there the choice is Srpski / English, and Српски shows as Srpski
 const uiLang = () => (lang === 'sr-Cyrl' && face().id === 'bgi') ? 'sr' : lang;
@@ -477,6 +482,8 @@ const BP_TRAIL = 1200;                                             // steps of i
 // Transparency (%, 0..95, sliders bottom right, remembered): of the particle's atoms, and of the molecules in
 // front of a particle that cover it on screen (so a dense gas doesn't hide it). Zoran: both 0 by default.
 let trBP = +(localStorage.getItem('krc.3dsimul.trBP') || 0);   // particle transparency, % (D panel)
+// molecule transparency, % (D panel, Zoran 2026-12-08): every molecule, but a colliding one flashes at full strength
+let trMol = +(localStorage.getItem('krc.3dsimul.trMolAll') || 0);
 derive();
 const M = [];
 function ensureM(n) {                           // no fixed array of 100 any more: grows with the molecule count
@@ -1543,7 +1550,7 @@ function drawSim(alpha) {
     balls[o + 1] = (y + 1.5) * ky;
     balls[o + 2] = z * kx;                       // round on screen: the old ry = rx*15/20 undid VGA's tall pixels
     balls[o + 3] = Math.max(0, Math.min(1, mz / zmax));
-    balls[o + 4] = m.fl; balls[o + 5] = 1; balls[o + 6] = 0;
+    balls[o + 4] = m.fl; balls[o + 5] = 1 - trMol / 100 * (1 - m.fl); balls[o + 6] = 0;
     ballCount++;
   }
   while (ai < atoms.length) atomBall();
@@ -1621,8 +1628,28 @@ function restart() {        // re-running 3DSIMUL.EXE: globals back to their ini
 // Start-up: the simulation runs one step, pauses, and the 3Dsimul window (Simulirani prostor) opens over it.
 // Closing it leaves the paused gas; tap, Space or Start starts it.
 function boot() {
+  applyUrl();
   startSim();
   openFromSim(2);
+}
+function applyUrl() {
+  const num = k => { const v = parseFloat(QS.get(k)); return isFinite(v) ? v : null; }, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  let v;
+  if ((v = num('T')) !== null) Tset = cl(v, 10, 5000);
+  if ((v = num('P')) !== null) Pset = cl(v, 10, 20000);
+  const g = (QS.get('gas') || '').toLowerCase(), plain = n => (n || '').replace(/[\u2080-\u2089]/g, c => c.charCodeAt(0) - 0x2080).toLowerCase();
+  const gi = GASES.findIndex(x => plain(x[0]) === g);
+  if (g && gi >= 0) setGas(gi);
+  if ((v = num('width')) !== null) setWidth(cl(v, 1, 5) * scrDef());
+  if ((v = num('particles')) !== null) setBpN(cl(Math.round(v), 0, 2));
+  if ((v = num('diameter')) !== null) bpPm = Math.round(cl(v, 3 * dpm, Math.max(3 * dpm, bpMaxPm(bpN))));
+  if ((v = num('mass')) !== null) bpMr = Math.round(cl(v, 1, 100000));
+  if ((v = num('transparency')) !== null) trBP = Math.round(cl(v, 0, 95));
+  if ((v = num('moltransparency')) !== null) trMol = Math.round(cl(v, 0, 95));
+  const pn = QS.get('panel');
+  if (pn) pr = /^(closed|off|0|no)$/i.test(pn) ? -1 : 1;
+  derive();
+  if (nFor() > 99999) { Pset *= 99999 / nFor(); derive(); }   // too many molecules: the pressure gives way
 }
 // O programu / 3Dsimul / Podesavanje opened from the running simulation: it pauses and stays behind the dialog.
 // Closing the dialog returns to the paused simulation; changed settings start a new one (still paused).
@@ -1993,12 +2020,13 @@ const dpEl = document.getElementById('dpanel'), dpRo = document.getElementById('
 const scrDef = () => 1856 * SW / 640;                                   // the default window width, pm
 const bpMaxPm = n => { geom(); return 0.8 * Math.min(depthPm, Math.max(xmax + NW, ymax + NH) / 2 / Math.max(1, n) * unitM() * 1e12); };
 const lg = (a, b) => ({ to: v => (Math.log(v) - Math.log(a)) / (Math.log(b) - Math.log(a)), from: t => a * Math.pow(b / a, t) });
-// real gases (Zoran): molecular mass and kinetic diameter (pm) together; air = N2/O2 mix
+// real gases (Zoran): molecular mass and kinetic diameter (pm) together; single gases only (air, a mixture, was
+// dropped: Zoran 2026-12-08)
 const GASES = [['H\u2082', 2, 290], ['He', 4, 260], ['CH\u2084', 16, 380], ['H\u2082O', 18, 265], ['Ne', 20, 275],
-  ['N\u2082', 28, 364], [null, 29, 365], ['O\u2082', 32, 346], ['Ar', 40, 340], ['CO\u2082', 44, 330], ['Kr', 84, 360],
+  ['N\u2082', 28, 364], ['O\u2082', 32, 346], ['Ar', 40, 340], ['CO\u2082', 44, 330], ['Kr', 84, 360],
   ['Xe', 131, 396], ['SF\u2086', 146, 550]];
 const gasI = () => { let b = 0; GASES.forEach((g, i) => { if (Math.abs(g[1] - Mr) + Math.abs(g[2] - dpm) / 100 < Math.abs(GASES[b][1] - Mr) + Math.abs(GASES[b][2] - dpm) / 100) b = i; }); return b; };
-const gasName = g => (g[0] || L().air) + ' ' + g[1];
+const gasName = g => g[0] + ' ' + g[1];
 // shared by the sliders and Settings: the whole space grows with the window (depth too, so balls shrink with it);
 // a gas sets its mass and diameter; a particle count that doesn't fit at this diameter shrinks the particle
 function setWidth(v) { depthPm *= v / (scrPm * SW / 640); scrPm = v * 640 / SW; }
@@ -2006,7 +2034,7 @@ function setGas(i) { Mr = GASES[i][1]; dpm = GASES[i][2]; if (bpPm < 3 * dpm) bp
 function setBpN(v) { bpN = v; const mx = bpMaxPm(bpN); if (bpPm > mx) bpPm = Math.max(3 * dpm, Math.floor(mx / 100) * 100); }
 const DP = [
   { get: () => Tset, set: v => setTemp(v), rng: () => lg(10, 5000), f: v => v.toFixed(0) },
-  { get: () => Pset, set: v => setPressure(v), rng: () => lg(10, 20000), f: v => v < 1000 ? v.toFixed(0) : v.toFixed(-2) },
+  { get: () => Pset, set: v => setPressure(v), rng: () => lg(10, 20000), f: v => (v < 1000 ? v : Math.round(v / 100) * 100).toFixed(0) },
   { get: () => scrPm * SW / 640, rng: () => lg(scrDef(), 5 * scrDef()), f: v => v.toFixed(0), reset: true,
     set: v => { const old = [scrPm, depthPm]; setWidth(v); derive(); if (nFor() > 99999) { [scrPm, depthPm] = old; derive(); } } },
   { get: gasI, rng: () => ({ to: v => v / (GASES.length - 1), from: t => Math.round(t * (GASES.length - 1)) }), f: i => gasName(GASES[i]),
@@ -2019,6 +2047,8 @@ const DP = [
   { get: () => bpMr, set: v => { bpMr = Math.round(v); derive(); }, rng: () => lg(1, 100000), f: v => v.toFixed(0), part: true },
   { get: () => trBP, set: v => { trBP = Math.round(v); localStorage.setItem('krc.3dsimul.trBP', trBP); },
     rng: () => ({ to: v => v / 95, from: t => t * 95 }), f: v => v.toFixed(0) + '%', part: true },
+  { get: () => trMol, set: v => { trMol = Math.round(v); localStorage.setItem('krc.3dsimul.trMolAll', trMol); },
+    rng: () => ({ to: v => v / 95, from: t => t * 95 }), f: v => v.toFixed(0) + '%' },
 ];
 const dpRows = DP.map((d, i) => {
   const lab = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');

@@ -20,6 +20,10 @@ its random walk.
   It's one HTML file, with nothing to install or build, and it fills the browser window.
 - **Embed it** in your own page (no menus; ? opens About, 3D the simulated space, D the gas panel):
   `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html" width="800" height="450" allowfullscreen></iframe>`
+  Start-up settings go in the URL: `T` (K), `P` (kPa), `width` (1–5 × the default window), `gas` (H2, He, CH4, H2O, Ne, N2, O2, Ar,
+  CO2, Kr, Xe, SF6), `particles` (0–2), `diameter` (pm), `mass`, `transparency` and `moltransparency` (0–95 %), `panel=closed`, `lang`
+  (`sr`, `sr-Cyrl`, `en`). For example, nitrogen on a summer day in Santa Barbara (25 °C, 1040 mbar) in a space 3 times larger:
+  `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html?T=298&P=104&width=3&gas=N2" width="800" height="450" allowfullscreen></iframe>`
 - **Android:** [3Dsimul: Brownian Motion on Google Play](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (in review as of December 2026).
 - **The 1991 original:** the Turbo C source [`3dsimul.c`](3dsimul.c). Original converted to java script (still runs much faster): **Run it in a browser:** [3dsimul petnica 1991](https://zorand.github.io/Petnica/petnica1991.html).
