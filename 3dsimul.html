@@ -262,7 +262,7 @@ const TXT = {
     front: 'prednji zid (ekran) ', depth: 'dubina ', mols: 'molekula: ',
     sure: 'Da li ste sigurni?', yes: 'Da', no: 'Ne',
     newSet: 'Nova podesavanja: simulacija pocinje iz pocetka', dos: 'Dodir ili bilo koji taster: ponovo pokreni 3DSIMUL',
-    perfMol: 'molekula', perfStep: 'ms/korak', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Gas', 'Providnost molekula', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice'],
+    perfMol: 'molekula', perfStep: 'ms/korak', dp: ['Temperatura (K)', 'Pritisak (kPa)', 'Sirina prozora (pm)', 'Gas', 'Providnost molekula', 'Isticanje sudara', 'Broj cestica', 'Precnik cestice (pm)', 'Masa cestice', 'Providnost cestice'],
     keys: ['Razmak: start/pauza   D: panel gasa   R: ponovo', 'U: usporeno   Z: zvuk   F: ceo ekran', 'L: jezik   Strelice, Enter: meni   Esc: nazad'],
     play: 'Nastavi (razmak)', pauseT: 'Pauza (razmak)', soundOn: 'Zvuk sudara: ukljucen (Z)', soundOff: 'Zvuk sudara: iskljucen (Z)',
     replayOn: 'Usporeni snimak sudara: ukljucen (U)', replayOff: 'Usporeni snimak sudara: iskljucen (U)',
@@ -294,7 +294,7 @@ const TXT = {
     front: 'предњи зид (екран) ', depth: 'дубина ', mols: 'молекула: ',
     sure: 'Да ли сте сигурни?', yes: 'Да', no: 'Не',
     newSet: 'Нова подешавања: симулација почиње из почетка', dos: 'Додир или било који тастер: поново покрени 3DSIMUL',
-    perfMol: 'молекула', perfStep: 'ms/корак', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Гас', 'Провидност молекула', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице'],
+    perfMol: 'молекула', perfStep: 'ms/корак', dp: ['Температура (K)', 'Притисак (kPa)', 'Ширина прозора (pm)', 'Гас', 'Провидност молекула', 'Истицање судара', 'Број честица', 'Пречник честице (pm)', 'Маса честице', 'Провидност честице'],
     keys: ['Размак: старт/пауза   D: панел гаса   R: поново', 'U: успорено   Z: звук   F: цео екран', 'L: језик   Стрелице, Enter: мени   Esc: назад'],
     play: 'Настави (размак)', pauseT: 'Пауза (размак)', soundOn: 'Звук судара: укључен (Z)', soundOff: 'Звук судара: искључен (Z)',
     replayOn: 'Успорени снимак судара: укључен (U)', replayOff: 'Успорени снимак судара: искључен (U)',
@@ -326,7 +326,7 @@ const TXT = {
     front: 'front wall (screen) ', depth: 'depth ', mols: 'molecules: ',
     sure: 'Are you sure?', yes: 'Yes', no: 'No',
     newSet: 'New settings: the simulation starts over', dos: 'Tap or any key: run 3DSIMUL again',
-    perfMol: 'molecules', perfStep: 'ms/step', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas', 'Molecule transparency', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency'],
+    perfMol: 'molecules', perfStep: 'ms/step', dp: ['Temperature (K)', 'Pressure (kPa)', 'Window width (pm)', 'Gas', 'Molecule transparency', 'Collision highlight', 'Particles', 'Particle diameter (pm)', 'Particle mass', 'Particle transparency'],
     keys: ['Space: start/pause   D: gas panel   R: restart', 'U: slow motion   Z: sound   F: full screen', 'L: language   Arrows, Enter: menu   Esc: back'],
     play: 'Continue (Space)', pauseT: 'Pause (Space)', soundOn: 'Collision sound: on (Z)', soundOff: 'Collision sound: off (Z)',
     replayOn: 'Slow-motion collision replay: on (U)', replayOff: 'Slow-motion collision replay: off (U)',
@@ -358,7 +358,7 @@ function defaultLang() {
   return /-Latn\b/i.test(loc) ? 'sr' : 'sr-Cyrl';
 }
 // Settings from the page's URL (Zoran 2026-12-08, for the embed in an iframe; works in the browser build too):
-// ?T=298&P=104&width=3&gas=N2&particles=1&diameter=3000&mass=100&transparency=0&moltransparency=60&panel=closed&lang=en
+// ?T=298&P=104&width=3&gas=N2&particles=1&diameter=3000&mass=100&transparency=0&moltransparency=60&highlight=100&panel=closed&lang=en
 // T in K, P in kPa, width = times the default window (1-5), gas by formula; values outside the sliders' ranges are
 // clamped, unknown keys ignored. They are the start-up defaults: nothing is saved.
 const QS = new URLSearchParams(location.search);
@@ -486,6 +486,9 @@ const BP_TRAIL = 1200;                                             // steps of i
 let trBP = +(localStorage.getItem('krc.3dsimul.trBP') || 0);   // particle transparency, % (D panel)
 // molecule transparency, % (D panel, Zoran 2026-12-08): every molecule, but a colliding one flashes at full strength
 let trMol = +(localStorage.getItem('krc.3dsimul.trMolAll') || 0);
+// collision highlight, % (D panel, Zoran 2026-12-08): 100 = the full flash and halo, 0 = none (the click still plays)
+const hiStored = localStorage.getItem('krc.3dsimul.hilite');
+let hilite = hiStored === null ? 100 : +hiStored;
 derive();
 const M = [];
 function ensureM(n) {                           // no fixed array of 100 any more: grows with the molecule count
@@ -1331,7 +1334,7 @@ function drawReplay(kx, ky) {
     if (x + rr < -20 || x - rr > SW + 20 || y + rr < -20 || y - rr > SH) continue;
     const o = ballCount++ * BS;
     balls[o] = (x + 1.5) * kx; balls[o + 1] = (y + 1.5) * ky; balls[o + 2] = rr * kx;
-    balls[o + 3] = Math.max(0, Math.min(1, near)); balls[o + 4] = fl; balls[o + 5] = op; balls[o + 6] = kind;
+    balls[o + 3] = Math.max(0, Math.min(1, near)); balls[o + 4] = fl * hilite / 100; balls[o + 5] = op; balls[o + 6] = kind;
   }
   if (k > 0.5 && (performance.now() / 600 | 0) % 2 === 0) {
     ctx.save(); ctx.scale(U, U);
@@ -1552,7 +1555,8 @@ function drawSim(alpha) {
     balls[o + 1] = (y + 1.5) * ky;
     balls[o + 2] = z * kx;                       // round on screen: the old ry = rx*15/20 undid VGA's tall pixels
     balls[o + 3] = Math.max(0, Math.min(1, mz / zmax));
-    balls[o + 4] = m.fl; balls[o + 5] = 1 - trMol / 100 * (1 - m.fl); balls[o + 6] = 0;
+    const fl = m.fl * hilite / 100;
+    balls[o + 4] = fl; balls[o + 5] = 1 - trMol / 100 * (1 - fl); balls[o + 6] = 0;
     ballCount++;
   }
   while (ai < atoms.length) atomBall();
@@ -1659,6 +1663,7 @@ function applyUrl() {
   if ((v = num('mass')) !== null) bpMr = Math.round(cl(v, 1, 100000));
   if ((v = num('transparency')) !== null) trBP = Math.round(cl(v, 0, 95));
   if ((v = num('moltransparency')) !== null) trMol = Math.round(cl(v, 0, 95));
+  if ((v = num('highlight')) !== null) hilite = Math.round(cl(v, 0, 100));
   const pn = QS.get('panel');
   if (pn) pr = /^(closed|off|0|no)$/i.test(pn) ? -1 : 1;
   derive();
@@ -2055,6 +2060,8 @@ const DP = [
     set: i => { setGas(i); derive(); } },
   { get: () => trMol, set: v => { trMol = Math.round(v); localStorage.setItem('krc.3dsimul.trMolAll', trMol); },
     rng: () => ({ to: v => v / 95, from: t => t * 95 }), f: v => v.toFixed(0) + '%' },
+  { get: () => hilite, set: v => { hilite = Math.round(v); localStorage.setItem('krc.3dsimul.hilite', hilite); },
+    rng: () => ({ to: v => v / 100, from: t => t * 100 }), f: v => v.toFixed(0) + '%' },
   { get: () => bpN, rng: () => ({ to: v => v / 2, from: t => Math.round(t * 2) }), f: v => String(v), step: 0.5, reset: true,
     set: v => { setBpN(v); derive(); } },
   { get: () => bpPm, rng: () => lg(3 * dpm, Math.max(3 * dpm + 1, bpMaxPm(bpN))), f: v => v.toFixed(0), reset: true, part: true,
