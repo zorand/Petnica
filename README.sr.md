@@ -19,9 +19,9 @@
   То је један HTML фајл, без инсталације и превођења, и попуњава цео прозор прегледача.
 - **Уградите је** у своју страницу (без менија; ? отвара O programu, 3D симулирани простор, D панел гаса):
   `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html" width="800" height="450" allowfullscreen></iframe>`
-  Почетна подешавања иду у URL: `T` (K), `P` (kPa), `width` (1–5 × подразумевани прозор), `gas` (H2, He, CH4, H2O, Ne, N2, O2, Ar,
+  Почетна подешавања иду у URL: `T` (K), `P` (kPa), `width` (1–10 ширина екрана, подразумевано 4), `gas` (H2, He, CH4, H2O, Ne, N2, O2, Ar,
   CO2, Kr, Xe, SF6), `particles` (0–2), `diameter` (pm), `mass`, `transparency` и `moltransparency` (0–95 %), `highlight` (истицање судара, 0–100 %), `panel=closed`, `lang`
-  (`sr`, `sr-Cyrl`, `en`). На пример, азот у летњем дану у Санта Барбари (25 °C, 1040 mbar) у 3 пута већем простору:
+  (`sr`, `sr-Cyrl`, `en`). На пример, азот у летњем дану у Санта Барбари (25 °C, 1040 mbar) у простору широком 3 ширине екрана:
   `<iframe src="https://zorand.github.io/Petnica/3dsimul-embed.html?T=298&P=104&width=3&gas=N2" width="800" height="450" allowfullscreen></iframe>`
 - **Android:** [3Dsimul: Брауново кретање на Google Play-у](https://play.google.com/store/apps/details?id=com.sabacdroid.petnica3dsimul)
   (на прегледу, децембар 2026).
